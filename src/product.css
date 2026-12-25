@@ -1,6 +1,6 @@
 .workspace {
   display: grid;
-  grid-template-columns: 21% 1fr 20%;
+  grid-template-columns: 19% 46% 1fr;
   align-items: center;
   gap: 2.4%;
   position: relative;
@@ -117,20 +117,6 @@
   background: var(--mist);
   border-radius: 12px;
 }
-.workspace .metrics {
-  margin-right: -38%;
-  margin-left: 6%;
-}
-.workspace .metric {
-  box-shadow: 0 16px 38px #122a931a;
-}
-.workspace .profit {
-  transform: translateX(5%) rotate(3deg);
-}
-.workspace .orders {
-  transform: translateX(8%) rotate(-3deg);
-}
-
 html:has(dialog[open]) {
   overflow: hidden;
 }
@@ -390,15 +376,11 @@ dialog.fullscreen {
 }
 @media (max-width: 1000px) {
   .workspace {
-    grid-template-columns: 1fr 30%;
+    grid-template-columns: 56% 1fr;
     gap: 3%;
   }
   .workspace .sidebar {
     display: none;
-  }
-  .workspace .metrics {
-    margin-left: 0;
-    margin-right: -16%;
   }
   .app-body {
     grid-template-columns: 1fr;
@@ -427,33 +409,6 @@ dialog.fullscreen {
   .demo .screen {
     width: 100%;
     padding: 16px;
-  }
-  .workspace .metrics {
-    margin: 0;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .workspace .metric {
-    transform: none;
-    box-shadow: none;
-    padding: 10px;
-    font-size: 0.79rem;
-    border-radius: 14px;
-  }
-  .workspace .orders {
-    grid-column: 1/-1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .workspace .orders > div {
-    margin: 0;
-  }
-  .workspace .supply strong {
-    font-size: 1.12em;
-  }
-  .workspace .profit strong {
-    font-size: 1.65em;
   }
   .workspace .dialogue {
     gap: 12px;
@@ -500,5 +455,151 @@ dialog.fullscreen {
     flex-direction: column;
     padding: 14px 10px 4px;
     font-size: 0.94rem;
+  }
+}
+
+.demo .screen {
+  width: min(100%, 1380px);
+}
+.overview {
+  min-width: 0;
+  text-align: left;
+  --g: clamp(12px, 1.4vw, 24px);
+}
+.overview h2 {
+  font-size: clamp(1.45rem, 2.25vw, 2.8rem);
+  margin: 0 0 0.8em;
+}
+.totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--g);
+  margin-bottom: var(--g);
+}
+.totals .profit {
+  background: linear-gradient(150deg, #2549f0, #1027ae);
+  color: white;
+}
+.totals .profit strong {
+  color: white;
+}
+.totals .profit path[stroke='#1230e0'] {
+  stroke: var(--lime);
+}
+.totals .profit path[fill] {
+  fill: white;
+}
+.totals .profit svg {
+  max-height: 110px;
+}
+.totals .supply {
+  display: flex;
+  flex-direction: column;
+}
+.totals .levels {
+  flex: 1;
+  align-content: center;
+}
+.activity {
+  padding-block: 0.38em;
+}
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 0.72em;
+  padding: 0.95em 0;
+  color: var(--navy);
+}
+.status-row + .status-row {
+  border-top: 1px solid var(--border);
+}
+.status-row > svg {
+  width: 1.5em;
+  height: 1.5em;
+  color: var(--blue);
+}
+.status-row strong {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0 0 0 auto;
+  font-size: 1em;
+  letter-spacing: 0;
+  text-align: right;
+}
+.status-row strong .icon {
+  background: var(--lime);
+  width: 1.3em;
+  height: 1.3em;
+  padding: 0.25em;
+  border-radius: 50%;
+  stroke-width: 3;
+}
+.workspace .dialogue p {
+  max-width: 92%;
+  font-size: clamp(0.95rem, 1.1vw, 1.25rem);
+}
+.app .overview {
+  max-width: 1100px;
+  margin: auto;
+  --g: clamp(18px, 2vw, 40px);
+}
+.app .overview h2 {
+  font-size: clamp(1.8rem, 4vw, 4.75rem);
+}
+.app .overview .metric {
+  font-size: clamp(1rem, 1.44vw, 1.45rem);
+}
+.app .overview .profit strong {
+  font-size: 3em;
+}
+@media (max-width: 1150px) {
+  .workspace .sidebar {
+    display: none;
+  }
+  .workspace {
+    grid-template-columns: 56% 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .workspace {
+    grid-template-columns: 100%;
+  }
+  .overview,
+  .app .overview {
+    --g: 8px;
+  }
+  .overview .metric,
+  .app .overview .metric {
+    font-size: clamp(0.84rem, 3.5vw, 1rem);
+    padding: 0.85em;
+    border-radius: 16px;
+  }
+  .overview .metric strong {
+    font-size: 1.24em;
+  }
+  .overview .profit strong,
+  .app .overview .profit strong {
+    font-size: 1.94em;
+  }
+  .overview .status-row strong {
+    font-size: 1em;
+  }
+  .status-row {
+    gap: 0.35em;
+  }
+  .status-row strong .icon {
+    display: none;
+  }
+  .overview .activity {
+    padding-block: 0.15em;
+  }
+}
+@media (max-width: 375px) {
+  .status-row > svg {
+    display: none;
+  }
+  .totals {
+    grid-template-columns: 1fr;
   }
 }

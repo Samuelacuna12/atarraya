@@ -4,11 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1230E0">
-  <title>Atarraya | Todo tu negocio, en una sola línea</title>
-  <meta name="description" content="Ventas, inventario, facturación, equipo y marketing conectados desde el chat. La plataforma todo en uno para negocios de Venezuela.">
+  <title>Atarraya | 12 módulos, un solo sistema para tu empresa.</title>
+  <meta name="description" content="Atarraya | 12 módulos, un solo sistema para tu empresa.">
   <link rel="icon" href="/marca/atarraya-icono-app.svg">
   <link rel="stylesheet" href="./src/style.css">
   <link rel="stylesheet" href="./src/product.css">
+  <link rel="stylesheet" href="./src/system.css">
   <script type="module" src="./src/main.js"></script>
 </head>
 <body>
@@ -26,7 +27,7 @@
     <a class="logo" href="#inicio"><img src="/marca/atarraya-horizontal-blanco.svg" alt="Atarraya" width="1271" height="226"></a>
     <button class="menu" aria-expanded="false" aria-controls="nav" aria-label="Menú" type="button"><span></span><span></span></button>
     <nav id="nav" aria-label="Principal">
-      <a href="#linea">La línea</a><a href="#modulos">Módulos</a><a href="#trabajo">Cómo trabajamos</a><a href="#precios">Precios</a>
+      <a href="#sistema">Sistema</a><a href="#modulos">Módulos</a><a href="#trabajo">Cómo trabajamos</a><a href="#precios">Precios</a>
     </nav>
     <button type="button" class="login-link">Iniciar sesión</button>
     <a href="#registro" class="btn trial">Prueba 7 días gratis <!-- arrow --></a>
@@ -46,32 +47,44 @@
           </svg>
         </div>
         <svg class="orbit wire" viewBox="0 0 1440 600" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M204 442 C390 242 805 547 1176 384 C1406 283 1470 504 1062 542 S43 396 43 600"/>
+          <path class="wide-line" d="M1238 288C1430 201 1455 446 1238 492S1000 431 1037 396C1135 302 682 532 389 420S135 273 187 312C-65 378 70 502 194 516S43 486 43 600"/>
+          <path class="short-line" d="M1138 330C1590 242 1430 484 1138 486S611 293 302 330C-68 372 76 475 302 486S43 480 43 600"/>
         </svg>
         <div class="swimmer"><div class="marino" data-drift="16">
           <img class="body" src="/img/marino-hero.webp" width="1122" height="1402" alt="" fetchpriority="high">
           <img class="tail" src="/img/marino-hero.webp" width="1122" height="1402" alt="">
         </div>
         </div>
-        <div class="floaters">
-          <div class="float ask"><span data-drift="23"><!-- chat -->¿Tienes en talla M?</span></div>
-          <div class="float paid"><span data-drift="30"><!-- pay -->Pago confirmado <b>$35</b></span></div>
-          <div class="float stock"><span data-drift="18"><!-- box -->Quedan 4 unidades</span></div>
-        </div>
+        <!-- floats -->
       </div>
       <div class="wave" aria-hidden="true"><img src="/img/ola.webp" width="2172" height="724" alt=""></div>
       <div class="hero-bottom">
         <div class="hero-copy">
           <h1>Todo tu negocio, <br>en una sola línea<span>.</span></h1>
           <div class="intro">
-            <p>Un cliente te escribe y Atarraya conecta lo demás: la venta, el cobro, la factura, el inventario y la próxima compra.</p>
+            <p><strong>12 módulos</strong> para que toda tu empresa trabaje dentro de un solo sistema: ventas, facturación, inventario, contabilidad, equipo, marketing y más.</p>
             <div class="actions">
               <a class="btn" href="#registro">Regístrate y prueba 7 días gratis <!-- arrow --></a>
-              <a class="btn outline" href="#linea">Ver cómo funciona <!-- down --></a>
+              <a class="btn outline" href="#sistema">Ver los 12 módulos <!-- down --></a>
             </div>
           </div>
         </div>
-        <small>Pantallas de ejemplo.</small>
+        <!-- ribbon -->
+      </div>
+    </section>
+    <section id="sistema" class="system rail">
+      <div class="wrap">
+        <div class="heading">
+          <h2>12 módulos. Toda tu empresa en un solo sistema.</h2>
+          <p>Dejas de pagar, abrir y cuadrar varias herramientas por separado. Lo que pasa en un área lo saben las demás.</p>
+        </div>
+        <!-- network -->
+        <h3>Lo que cambia en tu empresa.</h3>
+        <!-- outcomes -->
+        <div class="system-end">
+          <small>Atarraya te ayuda a ordenar y te avisa a tiempo. No reemplaza a tu contador ni a tu abogado.</small>
+          <a class="btn" href="#registro">Regístrate y prueba 7 días gratis <!-- arrow --></a>
+        </div>
       </div>
     </section>
     <section class="problem rail">
@@ -83,7 +96,7 @@
     <section id="linea" class="journey rail">
       <div class="stage">
         <div class="wrap">
-          <h2>Un dato entra una vez. <br>Y recorre todo.</h2>
+          <div class="journey-title"><h2>Así trabajan los módulos juntos.</h2><p>Un dato entra una vez y recorre todo.</p></div>
           <!-- scenes -->
         </div>
       </div>
@@ -91,7 +104,7 @@
     <section id="modulos" class="modules rail block">
       <div class="wrap">
         <div class="heading">
-          <h2>Doce módulos. <br>Un solo negocio.</h2>
+          <h2>Conoce cada módulo.</h2>
           <p>Empieza con el que más te urge. Los demás se conectan cuando los necesites.</p>
         </div>
         <div class="catalog"><!-- modules --></div>
@@ -105,8 +118,8 @@
           <div class="bar"><img src="/marca/atarraya-horizontal-cobalto.svg" width="1271" height="226" alt="Atarraya"><i></i></div>
           <div class="workspace">
             <div class="sidebar" aria-hidden="true"><!-- sidebar --></div>
+            <!-- overview -->
             <div class="conversation"><!-- dialogue --></div>
-            <!-- metrics -->
           </div>
         </div>
         <small>Datos de ejemplo.</small>
@@ -221,9 +234,10 @@
         <button type="button" class="logout">Cerrar sesión</button>
       </div>
       <div class="app-body">
-        <div class="sidebar" role="group" aria-label="Módulos"><!-- navigation --></div>
+        <div class="sidebar" role="group" aria-label="Módulos"><button type="button" data-id="summary">Resumen de tu empresa</button><!-- navigation --></div>
         <div class="app-content">
-          <label class="switcher">Módulos<select><!-- choices --></select></label>
+          <label class="switcher">Módulos<select><option value="summary">Resumen de tu empresa</option><!-- choices --></select></label>
+          <!-- overview -->
           <div class="dash">
             <div class="active-module" aria-live="polite"><h2></h2><p></p><div class="sample"></div></div>
             <div class="screen"><h2>Pregúntale a tu negocio.</h2><!-- dialogue --></div>

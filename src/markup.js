@@ -1,3 +1,4 @@
+import { system } from './system.js'
 import { masks } from './shapes.js'
 import { scenes, modules, steps, questions, prices, groups } from './content.js'
 import { repeat, icon, panels, thumbnail, graph, shirt } from './previews.js'
@@ -53,6 +54,7 @@ const side = (interactive) =>
       )}</section>`,
   )
 export const sections = {
+  ...system,
   arrow: icon('ne'),
   down: icon('down'),
   chat: icon('chat'),

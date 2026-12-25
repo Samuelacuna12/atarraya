@@ -12,7 +12,7 @@ function entrance() {
     .from('.hero-copy', { y: 24, opacity: 0, duration: 0.72 }, 0.12)
     .from('.orbit', { clipPath: 'inset(-5% 105% -5% -5%)', duration: 0.86 }, 0.18)
     .from(
-      '.float span',
+      '.float > div',
       { opacity: 0, y: 12, duration: 0.56, stagger: { amount: 0.35, ease: 'power1.out' } },
       0.49,
     )
@@ -34,7 +34,7 @@ function water() {
   fall
     .to('.brand', { yPercent: 58, duration: 1 }, 0)
     .to('.swimmer', { yPercent: 14, duration: 1 }, 0)
-    .to('.floaters', { yPercent: -12, duration: 1 }, 0)
+    .to('.floaters, .orbit', { scaleY: 1.12, transformOrigin: '50% 100%', duration: 1 }, 0)
     .to('.wave', { yPercent: -123, scaleX: 1.18, duration: 0.85 }, 0)
     .to('.sea', { opacity: 0, duration: 0.34 }, 0.28)
     .to('.hero-copy', { yPercent: -21, duration: 1 }, 0)
@@ -192,6 +192,47 @@ function stack() {
   })
 }
 
+function systemMap() {
+  const map = get('.network')
+  gsap
+    .timeline({
+      defaults: { ease: 'power2.out' },
+      scrollTrigger: { trigger: map, start: 'top 84%', once: true },
+    })
+    .from('.core', { scale: 0.88, opacity: 0, duration: 0.52 })
+    .from('.spool', { rotation: -24, opacity: 0, duration: 1.1 }, 0)
+    .from('.routes', { clipPath: 'inset(0% 50%)', duration: 0.8 }, 0.12)
+    .from('.bank button', { y: 8, opacity: 0, duration: 0.4, stagger: 0.03 }, 0.22)
+}
+
+// Los documentos convergen, llega el aviso, se traza la ganancia y abre otra sede.
+function outcomes() {
+  const scene = (target) =>
+    gsap.timeline({
+      defaults: { duration: 0.48, ease: 'power3.out' },
+      scrollTrigger: { trigger: target, start: 'top 92%', once: true },
+    })
+  const reveal = { clipPath: 'inset(-10% 110% -10% -10%)', ease: 'power1.inOut' }
+  const appear = { opacity: 0, scale: 0.76, ease: 'back.out(1.35)' }
+  const notice = { opacity: 0, x: 16, y: 8 }
+  scene('.bundle')
+    .from('.bundle > div', { opacity: 0, x: -26, stagger: 0.08 })
+    .from('.merge', reveal, 0.2)
+    .from('.single', appear, 0.53)
+  scene('.calendar')
+    .from('.calendar', { opacity: 0, y: 18 })
+    .from('.calendar i:nth-child(5)', appear, 0.18)
+    .from('.calendar + .notice', notice, 0.38)
+  scene('.trend')
+    .from('.trend', { opacity: 0, y: 18 })
+    .from('.trend svg', { ...reveal, duration: 0.65 }, 0.14)
+    .from('.trend + .notice', notice, 0.55)
+  scene('.store')
+    .from('.store:first-child', appear)
+    .from('.branch', reveal, 0.18)
+    .from('.store:last-child', appear, 0.54)
+}
+
 let chatPlayed = false
 function demonstration() {
   gsap.from('.demo .screen', {
@@ -203,7 +244,7 @@ function demonstration() {
     scrollTrigger: { trigger: '.demo', start: 'top 88%', end: 'center 57%', scrub: true },
   })
   gsap.from('.workspace .metric', {
-    y: (i) => [45, 75, 120][i],
+    y: (i) => [32, 44, 56][i],
     rotation: 6,
     opacity: 0,
     scrollTrigger: { trigger: '.demo', start: 'top 62%', end: 'center 58%', scrub: true },
@@ -283,6 +324,8 @@ export function animatePage(media, go) {
       return strand
     })
     const clean = demonstration()
+    systemMap()
+    outcomes()
     gsap.from('.net path', {
       opacity: 0,
       x: (i) => (i % 2 ? 125 : -125),

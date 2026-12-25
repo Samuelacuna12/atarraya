@@ -1,3 +1,4 @@
+import { connectSystem } from './network.js'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
@@ -301,18 +302,26 @@ one('.fill').onclick = () => {
   login.querySelector('button').focus()
 }
 function showModule(id) {
-  const [name, description] = modules[id]
-  switcher.value = name
+  const overview = id === 'summary'
+  one('.app-content').scrollTop = 0
+  one('.app .overview').hidden = !overview
+  one('.dash').hidden = overview
+  one('.app-content > .metrics').hidden = overview
+  switcher.value = overview ? 'summary' : modules[id][0]
   links.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.id === String(id))))
+  if (overview) return
+  const [name, description] = modules[id]
   one('.active-module h2').textContent = name
   one('.active-module p').textContent = description
   one('.sample').replaceChildren(one('.module[data-id="' + id + '"] .mini').cloneNode(true))
   one('.sample .mini').removeAttribute('style')
-  one('.app-content').scrollTop = 0
   preview(one('.sample'))
 }
 links.forEach((btn) => (btn.onclick = () => showModule(btn.dataset.id)))
-switcher.onchange = () => showModule(modules.findIndex(([name]) => name === switcher.value))
+switcher.onchange = () =>
+  showModule(
+    switcher.value === 'summary' ? 'summary' : modules.findIndex(([name]) => name === switcher.value),
+  )
 
 // Este acceso de demostración no protege nada. Nunca debe usarse con datos reales.
 login.onsubmit = (e) => {
@@ -329,8 +338,7 @@ login.onsubmit = (e) => {
   dialog.removeAttribute('aria-describedby')
   one('.login').hidden = true
   one('.app').hidden = false
-  const chosen = returnTo.closest('#registration') ? one('#registration select').value : 'CRM'
-  showModule(modules.findIndex(([name]) => name === chosen))
+  showModule('summary')
   one('.logout').focus()
   one('.app .sidebar [aria-pressed=true]').scrollIntoView({ block: 'nearest' })
   if (motion.matches)
@@ -346,6 +354,7 @@ login.onsubmit = (e) => {
       },
     )
 }
+connectSystem()
 document.fonts.ready.then(() => {
   animatePage(media, go)
   ScrollTrigger.refresh()
