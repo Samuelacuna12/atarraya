@@ -1,7 +1,7 @@
 import { system } from './system.js'
 import { masks } from './shapes.js'
 import { scenes, modules, steps, questions, prices, groups } from './content.js'
-import { repeat, icon, panels, thumbnail, graph, shirt } from './previews.js'
+import { repeat, icon, panels, thumbnail } from './previews.js'
 
 const num = (i) => String(i + 1).padStart(2, '0')
 const piece = (i) =>
@@ -46,13 +46,9 @@ const fragments = [
 ]
 const layer = (depth) =>
   `<div class="layer layer-${depth}">${fragments.map((pair, i) => `<span>${icon(['chat', 'box', 'pay', 'check', 'box', 'pay', 'chat'][i])}${pair[depth]}</span>`).join('')}</div>`
-const side = (interactive) =>
-  grouped(
-    (label, ids) =>
-      `<section><h3>${label}</h3>${items(ids, (name, id) =>
-        interactive ? `<button type="button" data-id="${id}">${name}</button>` : `<span>${name}</span>`,
-      )}</section>`,
-  )
+const sidebar = grouped(
+  (label, ids) => `<section><h3>${label}</h3>${items(ids, (name) => `<span>${name}</span>`)}</section>`,
+)
 export const sections = {
   ...system,
   arrow: icon('ne'),
@@ -88,13 +84,7 @@ export const sections = {
     <div class="path"><div></div></div>
     ${scenes.map(([title], i) => `<button type="button" aria-label="${num(i)}. ${title}"><span></span></button>`).join('')}
   </div>`,
-  sidebar: side(false),
-  navigation: side(true),
-  metrics: `<div class="metrics">
-    <div class="metric profit">Ganancia semanal<strong>$842</strong>${graph}</div>
-    <div class="metric supply">Existencias<strong>3 productos</strong><div class="levels"><i></i><i></i><i></i></div>Por reponer · $210</div>
-    <div class="metric orders">Pedidos<div>${shirt}<span>Camisa de lino<strong>$35</strong></span></div></div>
-  </div>`,
+  sidebar,
   modules: `<div class="groups" role="group" aria-label="Grupos de módulos">${grouped((name, _, i) => `<button type="button" aria-controls="group-${i}">${name}</button>`)}</div>
     ${grouped(
       (label, ids, k) => `<section class="module-group" id="group-${k}" aria-label="${label}">

@@ -1,0 +1,444 @@
+import { branches, skills } from './types'
+import type { State, Product, Client, Action, Branch, Person } from './types'
+import { day, dateKey, fromInput } from './format'
+import { replay } from './engine'
+
+const catalog = [
+  ['Camisa de lino', 'Camisas', 35, 15, '#bdd1e7'],
+  ['Pantalón recto', 'Pantalones', 48, 20, '#b5a390'],
+  ['Vestido Alba', 'Vestidos', 52, 25, '#da978f'],
+  ['Blusa Nube', 'Camisas', 34, 13, '#c0b2dd'],
+  ['Camisa Riviera', 'Camisas', 45, 18, '#b3cebe'],
+  ['Pantalón Siena', 'Pantalones', 55, 24, '#505b7d'],
+  ['Vestido Sol', 'Vestidos', 60, 27, '#ebb85f'],
+  ['Falda midi', 'Faldas', 38, 15, '#bf7c65'],
+  ['Camiseta esencial', 'Camisetas', 25, 10, '#b5c2d5'],
+  ['Chaqueta ligera', 'Chaquetas', 70, 30, '#8f9a78'],
+  ['Vestido Brisa', 'Vestidos', 62, 26, '#98bbce'],
+  ['Conjunto Palma', 'Conjuntos', 78, 38, '#c49170'],
+  ['Camisa Oxford', 'Camisas', 46, 22, '#93a6d2'],
+  ['Falda de lino', 'Faldas', 42, 20, '#cbbfb1'],
+  ['Top Arena', 'Camisetas', 22, 9, '#e4c69c'],
+  ['Pantalón Capri', 'Pantalones', 39, 16, '#acb2a4'],
+  ['Camiseta Polo', 'Camisetas', 30, 13, '#c6919a'],
+  ['Vestido Bahía', 'Vestidos', 58, 23, '#82aea7'],
+  ['Blusa Coral', 'Camisas', 38, 14, '#f09d88'],
+  ['Chaqueta Roma', 'Chaquetas', 75, 36, '#aca0a5'],
+  ['Camisa de rayas', 'Camisas', 42, 20, '#90abd0'],
+  ['Falda Oliva', 'Faldas', 36, 14, '#919b69'],
+  ['Conjunto Mar', 'Conjuntos', 88, 40, '#799bbe'],
+  ['Top Luna', 'Camisetas', 28, 11, '#aab3bb'],
+  ['Pantalón amplio', 'Pantalones', 45, 21, '#7d8099'],
+  ['Vestido Flora', 'Vestidos', 54, 22, '#d397a6'],
+  ['Chaqueta Índigo', 'Chaquetas', 69, 29, '#6474a3'],
+  ['Blusa Duna', 'Camisas', 35, 15, '#c7a681'],
+] as const
+const names =
+  'Valentina Mateo Sofía Gabriel Camila Alejandro Andrea Santiago Isabella Ricardo Lucía Mariana Gabriel Daniela José Elena Luis Paula Miguel Diego Amanda Natalia Simón Laura Elisa Manuel Claudia Hugo Fabiola Juan Victoria Martín Amanda Emilia Rafael Rosa Jimena Pedro Ana Esteban Teresa Mario Julia Luis Fabiana'.split(
+    ' ',
+  )
+const surnames =
+  'Rojas León Silva Castro Medina Torres Herrera Pérez García Díaz Soto Gil Mora Suárez Vera León Ruiz Méndez Campos Ortiz Gómez Bello Salas Bravo Rivas Ríos Duarte Paz Parra Reyes Vega Serrano Meza Fuentes Molina Araque Navarro Pinto Ávila Marín Cordero Espinoza León Guevara Costa'.split(
+    ' ',
+  )
+export function seed(now = Date.now()): State {
+  const today = fromInput(dateKey(now) + 'T00:00')
+  const products: Product[] = catalog.map(([name, category, price, cost, color], i) => ({
+    id: 'L' + (101 + i),
+    name,
+    category,
+    price: price * 100,
+    cost: cost * 100,
+    color,
+    min: i < 3 ? 6 : 4,
+    target: [10, 9, 6][i] ?? 16,
+    days: 30 + (i % 4) * 5,
+    supplier: i < 10 ? 'Textiles Valencia' : 'Taller Horizonte',
+    variants: ['M', 'S', 'L', 'XL'].map(
+      (v, j) =>
+        v + ' · ' + (j === 3 ? 'Blanco' : ['Azul', 'Arena', 'Coral', 'Lavanda', 'Verde', 'Índigo'][i % 6]),
+    ),
+  }))
+  const people: Person[] = [
+    'Elena Ríos',
+    'Carlos Méndez',
+    'María Torres',
+    'Andrés Gil',
+    'Lucía Soto',
+    'Daniel Ruiz',
+  ].map((name, i) => ({
+    id: 'U' + i,
+    name,
+    job: ['Dueña', 'Contador', 'Vendedora', 'Vendedor', 'Diseñadora', 'Encargado'][i],
+    branch: branches[i % 2],
+    salary: [480, 420, 280, 280, 340, 380][i] * 100,
+    goal: (i + 5) * 50000,
+    bonus: i === 2 ? 1500 : 0,
+    deduction: 0,
+    shift: i % 2 ? '11:00 – 19:00' : '09:00 – 17:00',
+  }))
+  const clients: Client[] = names.map((first, i) => ({
+    id: 'C' + i,
+    name: first + ' ' + surnames[i],
+    phone: '+00 000 000 ' + String(1000 + i),
+    instagram: '@' + first.toLowerCase() + '.ejemplo' + i,
+    branch: branches[i % 2],
+    owner: 'U' + (2 + (i % 2)),
+    tags: [['Frecuente', 'VIP', 'Nueva colección', 'Mayorista'][i % 4]],
+    size: ['M', 'S', 'L'][i % 3],
+    tastes: ['Lino, tonos claros', 'Corte recto, beige', 'Vestidos frescos', 'Tonos pastel'][i % 4],
+    consent: i % 8 !== 7,
+    origin: i % 2 ? 'Instagram' : 'WhatsApp',
+    interest: products[i % products.length].id,
+    unread: i < 6,
+  }))
+  const s: State = {
+    now,
+    seq: 100,
+    role: 'Dueño',
+    scope: 'Todas',
+    settings: { rate: 100, tax: 16, commission: 5, benefits: 15, severance: 10, lots: false, recipes: false },
+    clients,
+    people,
+    products,
+    messages: [],
+    tasks: [],
+    moves: [],
+    purchases: [],
+    orders: [],
+    payments: [],
+    invoices: [],
+    entries: [],
+    commissions: [],
+    payrolls: [{ id: 'N1', period: dateKey(now).slice(0, 7), people: people.map((p) => p.id) }],
+    stamps: [],
+    reminders: [],
+    waitlist: [],
+    agent: { name: 'Alma', paused: false, active: skills.slice(0, 6), limit: 10 },
+    magnets: [
+      {
+        id: 'I1',
+        name: 'Encuentra tu estilo',
+        kind: 'Test',
+        questions: ['¿Qué tipo de prenda buscas?', '¿Qué talla usas?'],
+        live: true,
+        origin: 'QR de tienda',
+      },
+      {
+        id: 'I2',
+        name: 'Arma tu conjunto',
+        kind: 'Cotizador',
+        questions: ['¿Cuántas prendas necesitas?'],
+        live: false,
+        origin: 'Instagram',
+      },
+    ],
+    leads: [],
+    pages: [
+      {
+        id: 'PV1',
+        name: 'Lino para todos los días',
+        product: 'L101',
+        profile: 'Clientes frecuentes',
+        blocks: ['Camisa de lino', 'Ligera y fresca para el clima de Valencia.', 'Retira en nuestra tienda.'],
+        live: true,
+        visits: 152,
+        asset: 'B1',
+      },
+    ],
+    assets: products
+      .slice(0, 3)
+      .map((p, i) => ({
+        id: 'B' + (i + 1),
+        name: p.name + ' · Colección natural',
+        product: p.id,
+        copy: 'De la oficina al paseo',
+        format: i ? 'Historia' : 'Imagen',
+        profile: 'Clientes frecuentes',
+        approved: !i,
+      })),
+    ads: products
+      .slice(0, 4)
+      .map((p, i) => ({
+        id: 'AD' + i,
+        name: ['Lino en Valencia', 'Siluetas de verano', 'Colección Alba', 'Estrena este viernes'][i],
+        network: i === 2 ? 'Google' : 'Meta',
+        audience: 'Ropa fresca en Valencia',
+        product: p.id,
+        spend: 0,
+        cap: 10000 + i * 5000,
+        approved: i < 3,
+        paused: false,
+        copy: 'Descubre ' + p.name,
+      })),
+    promos: [
+      {
+        id: 'PR1',
+        name: 'Viernes de lino',
+        clients: ['C0', 'C1', 'C2'],
+        control: ['C2'],
+        due: now + day,
+        text: 'Ven a probar nuestra colección de lino.',
+      },
+    ],
+    google: {
+      name: 'Casa Lino',
+      hours: 'Lunes a sábado de 9 a 19',
+      address: 'El Viñedo, Valencia',
+      phone: '+00 000 000 0100',
+      photos: ['B1'],
+      web: '',
+      queries: ['camisa lino valencia', 'ropa fresca cerca', 'vestidos en Valencia'],
+    },
+    reviews: [
+      {
+        id: 'G1',
+        author: clients[1].name,
+        stars: 5,
+        text: 'Me guardaron la talla hasta la tarde.',
+        reply: 'Gracias por visitarnos. Nos alegra que encontraras tu talla.',
+        published: false,
+      },
+    ],
+    closed: [],
+    bank: [],
+    approvals: [],
+    events: [],
+    credits: [],
+    adjustments: [],
+    extras: {
+      'equipo.manual': [
+        { title: 'Apertura de tienda', text: 'Cuenta la caja y revisa las reservas del día.' },
+        { title: 'Entrega segura', text: 'Confirma el abono antes de entregar el pedido.' },
+      ],
+      'equipo.reconocimientos': [
+        { person: 'U2', text: 'Seguimiento de las reservas en tienda', at: now - day },
+      ],
+      'marketing.afiliados': [{ client: 'C0', code: 'LINO01', percent: 5 }],
+      'marketing.calendario': [
+        { name: 'Día de la Madre', month: 5 },
+        { name: 'Navidad', month: 12, day: 25 },
+      ],
+      'anuncios.autonomia': 'Pedir aprobación',
+      'anuncios.perfiles': [
+        {
+          name: 'Profesionales de Valencia',
+          interest: 'Lino para oficina',
+          exclude: 'Buscan ropa deportiva',
+        },
+      ],
+      'imagenes.marca': { name: 'Casa Lino', color: '#273e5c', accent: '#e7d3b3', font: 'Urbanist' },
+      'paginas.versiones': [
+        { page: 'PV1', profile: 'Primera compra', title: 'Descubre la colección de lino' },
+      ],
+      'google.webAnterior': 'Casa Lino. Ropa de temporada.',
+      'contable.calendario': [{ name: 'Revisión de impuestos', due: now + 5 * day }],
+      'captacion.plan': [
+        'Elegir una prenda',
+        'Definir la pregunta',
+        'Publicar el test',
+        'Compartir el QR',
+        'Revisar contactos',
+        'Responder con permiso',
+        'Comparar los pedidos',
+      ],
+      'facturacion.recordatorios': { days: 3 },
+    },
+  }
+  const history: { at: number; actions: Action[] }[] = []
+  const add = (at: number, ...actions: Action[]) => history.push({ at, actions })
+  const start = today - 89 * day
+  let random = 247
+  const pick = (n: number) => Math.floor(((random = (random * 16807) % 2147483647) / 2147483647) * n)
+  const levels = new Map<string, number>()
+  const sku = (i: number, j = 0) => products[i].id + ':' + products[i].variants[j]
+  const level = (b: Branch, key: string) => b + '|' + key
+  let receipt = 1001
+  for (let d = 89; d >= 0; d--) {
+    const n = d > 6 ? 1 + pick(3) : [5, 7, 4, 6, 4, 6, 4][d]
+    for (let j = 0; j < n; j++) {
+      const i = d > 6 ? pick(d > 30 ? 28 : 25) : [0, 1, 2, 4, 5, 6, 7, 9][(j + d * 3) % 8]
+      const qty = d > 0 && d <= 6 && i === 0 ? 2 : 1
+      const k = sku(i, pick(4)),
+        branch = branches[pick(2)]
+      levels.set(level(branch, k), (levels.get(level(branch, k)) ?? 0) + qty)
+      add(
+        today - d * day + (d ? (9 + j) * 3600000 : Math.floor(((now - today) * (j + 1)) / (n + 1))),
+        {
+          type: 'crearPedido',
+          value: {
+            client: 'C' + pick(45),
+            seller: 'U' + (2 + branches.indexOf(branch)),
+            branch,
+            lines: [{ sku: k, qty }],
+            ad: i < 3 ? 'AD' + i : undefined,
+            source: i < 3 ? 'Anuncio' : 'Tienda',
+          },
+        },
+        {
+          type: 'registrarPago',
+          id: '',
+          parts: [
+            {
+              amount: products[i].price * qty,
+              method: j % 2 ? 'Pago Móvil' : 'Efectivo',
+              reference: 'CL' + receipt++,
+            },
+          ],
+        },
+      )
+    }
+  }
+  for (const branch of branches) {
+    const lines = products.flatMap((_, i) =>
+      [0, 1, 2, 3]
+        .map((j) => {
+          const k = sku(i, j),
+            remaining = i === 0 ? [2, 1, 0, 0][j] : i < 3 ? [1, 0, 1, 0][j] : 2 + pick(4)
+          return { sku: k, qty: remaining + (levels.get(level(branch, k)) ?? 0) }
+        })
+        .filter((l) => l.qty),
+    )
+    add(
+      start,
+      { type: 'moverInventario', branch, reason: 'Inventario inicial', lines },
+      {
+        type: 'registrarAsiento',
+        value: { branch, debit: 'Caja', credit: 'Capital', amount: 120000, memo: 'Apertura' },
+      },
+    )
+  }
+  add(today - 10 * day, {
+    type: 'abonarSaldo',
+    client: 'C0',
+    amount: 1200,
+    reason: 'Anticipo para reserva',
+    branch: branches[0],
+  })
+  for (let i = 0; i < 3; i++)
+    add(today - (6 - i) * day, { type: 'invertir', id: 'AD' + i, amount: [2500, 1800, 1200][i] })
+  add(today - day, {
+    type: 'registrarAsiento',
+    value: { branch: branches[1], debit: 'Gastos', credit: 'Caja', memo: 'Envíos locales', amount: 10000 },
+  })
+  for (let i = 0; i < 12; i++) {
+    add(
+      today - (12 - i) * day,
+      {
+        type: 'crearPedido',
+        value: {
+          client: 'C' + i,
+          branch: branches[i % 2],
+          seller: 'U' + (2 + (i % 2)),
+          lines: [{ sku: sku(i), qty: i < 3 ? 1 : 1 + (i % 2) }],
+          stage: i < 4 ? 'Pedido' : i < 8 ? 'Cotización' : 'Contacto',
+          source: i % 2 ? 'Instagram' : 'WhatsApp',
+          ad: i < 3 ? 'AD' + i : undefined,
+        },
+      },
+      ...(i < 3 ? [{ type: 'emitirFactura', id: '' } as const] : []),
+    )
+  }
+  for (let i = 0; i < 3; i++)
+    add(today - 8 * day + i * day, {
+      type: 'responderIman',
+      id: 'I1',
+      name: clients[i].name,
+      phone: clients[i].phone,
+      answers: [products[i].name, clients[i].size],
+      consent: true,
+    })
+  history.sort((a, b) => a.at - b.at)
+  // La numeración sigue el orden temporal de la venta, incluidas las que siguen abiertas.
+  let sequence = 1001
+  for (const { actions } of history)
+    if (actions[0].type === 'crearPedido') {
+      const id = 'P-' + sequence++
+      for (const a of actions) if (a.type === 'emitirFactura' || a.type === 'registrarPago') a.id = id
+    }
+  const state = replay(s, history)
+  state.now = now
+  state.events.forEach((e, i) => (e.read = i >= 4))
+  state.bank = state.entries
+    .filter((e) => e.debit === 'Caja')
+    .slice(0, 6)
+    .map((e, i) => ({ id: 'BC' + i, memo: e.memo, at: e.at, amount: e.amount }))
+  state.tasks.unshift(
+    ...clients
+      .slice(0, 7)
+      .map((c, i) => ({
+        id: 'T' + i,
+        client: c.id,
+        owner: c.owner,
+        kind: (['Promesa', 'Reclamo', 'Cita'] as const)[i % 3],
+        title: [
+          'Apartar camisa talla M',
+          'Revisar cambio de talla',
+          'Prueba de vestido',
+          'Enviar opciones de color',
+          'Confirmar entrega',
+          'Retiro en tienda',
+          'Confirmar reserva',
+        ][i],
+        due: now + (i === 1 ? -1 : i * 4 + 1) * 3600000,
+        done: false,
+      })),
+  )
+  state.waitlist.push({ id: 'W1', client: 'C4', sku: sku(0, 2), notified: false })
+  for (const [i, c] of clients.entries()) {
+    const channel = i % 2 ? 'Instagram' : 'WhatsApp',
+      at = now - (i * 19 + 2) * 60000
+    const p = products[i % products.length]
+    state.messages.push(
+      {
+        id: 'm' + i,
+        client: c.id,
+        at,
+        kind: 'Cliente',
+        channel,
+        text:
+          [
+            '¿Todavía tienen la camisa de lino en M? Me gustaría pasar hoy.',
+            'El pantalón me quedó grande. ¿Puedo cambiarlo?',
+            '¿Me confirman mi cita de hoy?',
+            '¿La blusa viene en otro color?',
+            '¿Cuándo llega mi pedido?',
+            '¿Puedo retirar esta tarde?',
+          ][i] ?? '¿Tienen ' + p.name.toLowerCase() + ' en talla ' + c.size + '?',
+      },
+      {
+        id: 'r' + i,
+        client: c.id,
+        at: at - 3600000,
+        kind: 'Respuesta',
+        channel,
+        text: '¡Hola, ' + c.name.split(' ')[0] + '! Claro, te ayudo a elegir.',
+      },
+      {
+        id: 'p' + i,
+        client: c.id,
+        at: at - 3700000,
+        kind: 'Cliente',
+        channel: i % 3 === 0 ? 'Instagram' : channel,
+        text: 'Hola, vi la nueva colección. ¿Me ayudas con una talla?',
+      },
+    )
+  }
+  state.messages.push({
+    id: 'comprobante',
+    client: 'C4',
+    kind: 'Comprobante',
+    at: now - 3600000,
+    channel: 'WhatsApp',
+    text: 'Te envío la referencia de pago.',
+    reference: state.payments.find((p) => state.orders.find((o) => o.id === p.order)?.client !== 'C4')!
+      .reference,
+  })
+  state.messages.sort((a, b) => b.at - a.at)
+  state.approvals = [
+    { id: 'A1', title: 'Autorizar la nómina', kind: 'Nómina', ref: 'N1', status: 'Pendiente' },
+    { id: 'A2', title: 'Revisar historia de la colección', kind: 'Pieza', ref: 'B2', status: 'Pendiente' },
+    { id: 'A3', title: 'Activar Estrena este viernes', kind: 'Anuncio', ref: 'AD3', status: 'Pendiente' },
+  ]
+  return state
+}

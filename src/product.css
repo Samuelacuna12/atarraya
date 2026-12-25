@@ -57,10 +57,6 @@
 .dialogue p:nth-child(odd) {
   background: var(--blue);
 }
-.metrics {
-  display: grid;
-  gap: 16px;
-}
 .metric {
   background: white;
   color: var(--muted);
@@ -103,19 +99,6 @@
 }
 .levels i:nth-child(3) {
   background: linear-gradient(90deg, var(--sky) 28%, var(--mist) 28%);
-}
-.orders > div {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin-top: 0.6em;
-  color: var(--navy);
-}
-.orders .shirt {
-  width: 3.4em;
-  padding: 0.35em;
-  background: var(--mist);
-  border-radius: 12px;
 }
 html:has(dialog[open]) {
   overflow: hidden;
@@ -190,13 +173,11 @@ dialog::backdrop {
 #login-form {
   gap: 16px;
 }
-#login-form label,
-.switcher {
+#login-form label {
   font-size: 1rem;
   font-weight: 650;
 }
-#login-form input,
-.switcher select {
+#login-form input {
   border: 1px solid #828aa6;
   border-radius: 12px;
   padding: 10px 14px;
@@ -222,158 +203,6 @@ dialog::backdrop {
   border-color: #9a1944;
 }
 
-dialog.fullscreen {
-  width: 100%;
-  height: 100dvh;
-  max-height: none;
-  border-radius: 0;
-  margin: 0;
-  background: var(--paper);
-  overflow: hidden;
-}
-.app {
-  display: grid;
-  height: 100%;
-  grid-template-rows: auto minmax(0, 1fr);
-  background: radial-gradient(ellipse at 80% 60%, #dce5ff, transparent 68%), var(--paper);
-}
-.appbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: white;
-  padding: 16px 3vw;
-  border-bottom: 1px solid var(--border);
-  gap: 12px;
-  position: relative;
-  z-index: 1;
-}
-.appbar img {
-  width: 165px;
-}
-.appbar strong {
-  font-weight: 650;
-  color: var(--muted);
-  text-align: center;
-}
-.logout {
-  font-size: 1rem;
-  min-height: 44px;
-  border-radius: 40px;
-  color: white;
-  background: var(--navy);
-  padding: 0 1.4em;
-  font-weight: 650;
-}
-.logout:hover {
-  background: var(--blue);
-}
-.app-body {
-  display: grid;
-  grid-template-columns: clamp(240px, 20vw, 320px) minmax(0, 1fr);
-  position: relative;
-}
-.app-body::before {
-  position: absolute;
-  content: '';
-  height: 4px;
-  background: var(--lime);
-  left: 0;
-  right: 0;
-  top: 0;
-  z-index: 2;
-  transform-origin: left;
-}
-.app .sidebar {
-  background: white;
-  padding: 28px 16px;
-  overflow: auto;
-  border-right: 1px solid var(--border);
-}
-.app .sidebar h3 {
-  padding: 0 14px;
-}
-.app .sidebar button {
-  width: 100%;
-  min-height: 44px;
-  border-radius: 12px;
-  text-align: left;
-  padding: 8px 14px;
-}
-.app .sidebar button:hover {
-  background: var(--mist);
-}
-.app .sidebar button[aria-pressed='true'] {
-  background: var(--blue);
-  color: white;
-}
-.app .sidebar button[aria-pressed='true']::before {
-  background: var(--lime);
-  opacity: 1;
-  border-color: var(--lime);
-}
-.app-content {
-  overflow: auto;
-  padding: clamp(22px, 3vw, 58px);
-  overscroll-behavior: contain;
-}
-.switcher {
-  display: none;
-}
-.dash {
-  display: grid;
-  grid-template-columns: 1fr 1.05fr;
-  gap: 2vw;
-}
-.active-module,
-.dash .screen {
-  padding: clamp(22px, 2.35vw, 44px);
-  border-radius: 28px;
-  min-width: 0;
-}
-.active-module {
-  background: radial-gradient(ellipse at 55% 90%, #5e94ff, transparent 70%), var(--blue);
-  color: white;
-  display: flex;
-  flex-direction: column;
-}
-.active-module h2 {
-  font-size: clamp(2.1rem, 3.6vw, 4.5rem);
-}
-.active-module p {
-  font-size: clamp(1rem, 1.4vw, 1.4rem);
-  margin-top: 16px;
-}
-.sample {
-  margin: auto 0;
-  padding-top: 24px;
-}
-.sample .mini {
-  width: 100%;
-  margin: auto;
-}
-.app .screen {
-  width: 100%;
-  margin: 0;
-  box-shadow: 0 16px 52px #1c337a12;
-  border-color: var(--border);
-}
-.app .screen h2 {
-  font-size: clamp(1.75rem, 2.4vw, 3rem);
-  margin-bottom: 1em;
-}
-.app .dialogue p {
-  font-size: clamp(1rem, 1.1vw, 1.2rem);
-  max-width: 95%;
-}
-.app .metrics {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 2vw;
-  gap: 2vw;
-}
-.app .profit svg {
-  max-height: 70px;
-}
 @media (max-width: 1000px) {
   .workspace {
     grid-template-columns: 56% 1fr;
@@ -382,26 +211,9 @@ dialog.fullscreen {
   .workspace .sidebar {
     display: none;
   }
-  .app-body {
-    grid-template-columns: 1fr;
-    min-height: 0;
-    min-width: 0;
-  }
-  .app .sidebar {
-    display: none;
-  }
-  .switcher {
-    display: block;
-    margin-bottom: 20px;
-  }
-  .app .metrics {
-    margin-top: 16px;
-  }
 }
 @media (max-width: 720px) {
-  .workspace,
-  .dash,
-  .app .metrics {
+  .workspace {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
@@ -415,37 +227,6 @@ dialog.fullscreen {
   }
   .workspace .dialogue p {
     font-size: 1rem;
-  }
-  .appbar {
-    flex-wrap: wrap;
-    padding: 12px 5%;
-    gap: 10px;
-  }
-  .appbar img {
-    width: 130px;
-  }
-  .appbar strong {
-    order: 3;
-    width: 100%;
-    font-size: 0.93rem;
-  }
-  .app-content {
-    padding: 18px;
-  }
-  .logout {
-    font-size: 0.93rem;
-    padding-inline: 1.1em;
-  }
-  .app .metric {
-    font-size: 1rem;
-  }
-  .app .profit svg {
-    max-height: 100px;
-  }
-  .sample {
-    max-width: 410px;
-    width: 100%;
-    align-self: center;
   }
 }
 @media (max-width: 510px) {
@@ -539,20 +320,6 @@ dialog.fullscreen {
   max-width: 92%;
   font-size: clamp(0.95rem, 1.1vw, 1.25rem);
 }
-.app .overview {
-  max-width: 1100px;
-  margin: auto;
-  --g: clamp(18px, 2vw, 40px);
-}
-.app .overview h2 {
-  font-size: clamp(1.8rem, 4vw, 4.75rem);
-}
-.app .overview .metric {
-  font-size: clamp(1rem, 1.44vw, 1.45rem);
-}
-.app .overview .profit strong {
-  font-size: 3em;
-}
 @media (max-width: 1150px) {
   .workspace .sidebar {
     display: none;
@@ -565,12 +332,10 @@ dialog.fullscreen {
   .workspace {
     grid-template-columns: 100%;
   }
-  .overview,
-  .app .overview {
+  .overview {
     --g: 8px;
   }
-  .overview .metric,
-  .app .overview .metric {
+  .overview .metric {
     font-size: clamp(0.84rem, 3.5vw, 1rem);
     padding: 0.85em;
     border-radius: 16px;
@@ -578,8 +343,7 @@ dialog.fullscreen {
   .overview .metric strong {
     font-size: 1.24em;
   }
-  .overview .profit strong,
-  .app .overview .profit strong {
+  .overview .profit strong {
     font-size: 1.94em;
   }
   .overview .status-row strong {

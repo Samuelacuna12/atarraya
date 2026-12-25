@@ -237,8 +237,6 @@ const login = one('#login-form')
 const error = one('#login-error')
 const user = one('#user')
 const pass = one('#pass')
-const switcher = one('.switcher select')
-const links = all('.app .sidebar button')
 let returnTo
 let position
 
@@ -246,11 +244,6 @@ function openAccess(trigger) {
   returnTo = trigger
   position = scrollY
   lenis?.stop()
-  one('.login').hidden = false
-  one('.app').hidden = true
-  dialog.classList.remove('fullscreen')
-  dialog.setAttribute('aria-labelledby', 'login-title')
-  dialog.setAttribute('aria-describedby', 'login-info')
   login.reset()
   resetError()
   dialog.showModal()
@@ -258,9 +251,9 @@ function openAccess(trigger) {
   dialog.scrollTop = 0
 }
 one('.login-link').onclick = (e) => openAccess(e.currentTarget)
-one('.dismiss').onclick = one('.logout').onclick = () => dialog.close()
+one('.dismiss').onclick = () => dialog.close()
 dialog.onclick = (event) => {
-  if (event.target !== dialog || dialog.classList.contains('fullscreen')) return
+  if (event.target !== dialog) return
   const r = dialog.getBoundingClientRect()
   if (
     event.clientX < r.left ||
@@ -301,28 +294,6 @@ one('.fill').onclick = () => {
   resetError()
   login.querySelector('button').focus()
 }
-function showModule(id) {
-  const overview = id === 'summary'
-  one('.app-content').scrollTop = 0
-  one('.app .overview').hidden = !overview
-  one('.dash').hidden = overview
-  one('.app-content > .metrics').hidden = overview
-  switcher.value = overview ? 'summary' : modules[id][0]
-  links.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.id === String(id))))
-  if (overview) return
-  const [name, description] = modules[id]
-  one('.active-module h2').textContent = name
-  one('.active-module p').textContent = description
-  one('.sample').replaceChildren(one('.module[data-id="' + id + '"] .mini').cloneNode(true))
-  one('.sample .mini').removeAttribute('style')
-  preview(one('.sample'))
-}
-links.forEach((btn) => (btn.onclick = () => showModule(btn.dataset.id)))
-switcher.onchange = () =>
-  showModule(
-    switcher.value === 'summary' ? 'summary' : modules.findIndex(([name]) => name === switcher.value),
-  )
-
 // Este acceso de demostración no protege nada. Nunca debe usarse con datos reales.
 login.onsubmit = (e) => {
   e.preventDefault()
@@ -333,26 +304,8 @@ login.onsubmit = (e) => {
     user.focus()
     return
   }
-  dialog.classList.add('fullscreen')
-  dialog.setAttribute('aria-labelledby', 'trial-title')
-  dialog.removeAttribute('aria-describedby')
-  one('.login').hidden = true
-  one('.app').hidden = false
-  showModule('summary')
-  one('.logout').focus()
-  one('.app .sidebar [aria-pressed=true]').scrollIntoView({ block: 'nearest' })
-  if (motion.matches)
-    gsap.fromTo(
-      '.app-body',
-      { clipPath: 'inset(0 100% 0 0)' },
-      {
-        clipPath: 'inset(0 0% 0 0)',
-        duration: 0.48,
-        ease: 'power3.out',
-        clearProps: 'clipPath',
-        overwrite: true,
-      },
-    )
+  dialog.close()
+  location.assign(new URL('./demo/', location.href))
 }
 connectSystem()
 document.fonts.ready.then(() => {
