@@ -1,0 +1,205 @@
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+
+const get = selector => document.querySelector(selector)
+const list = gsap.utils.toArray
+const normal = '(prefers-reduced-motion: no-preference)'
+
+function entrance() {
+  const tl = gsap.timeline({defaults:{ease:'power3.out'}})
+  tl.from('.brand svg',{yPercent:16,opacity:0,duration:.88},0)
+    .from('.swimmer img',{scale:.78,rotation:-9,yPercent:14,opacity:0,duration:1.18},.04)
+    .from('.hero-copy',{y:24,opacity:0,duration:.72},.12)
+    .from('.orbit',{clipPath:'inset(-5% 105% -5% -5%)',duration:.86},.18)
+    .from('.float span',{opacity:0,y:12,duration:.56,stagger:{amount:.35,ease:'power1.out'}},.49)
+  return tl
+}
+
+function water() {
+  const hero = get('.hero')
+  const fall = gsap.timeline({defaults:{ease:'none'},scrollTrigger:{
+    trigger:hero, start:'top top',end:'bottom top',scrub:true,invalidateOnRefresh:true,
+  }})
+  fall.to('.brand',{yPercent:58,duration:1},0)
+    .to('.swimmer',{yPercent:14,duration:1},0)
+    .to('.floaters',{yPercent:-12,duration:1},0)
+    .to('.wave',{yPercent:-123,scaleX:1.18,duration:.85},0)
+    .to('.sea',{opacity:0,duration:.34},.28)
+    .to('.hero-copy',{yPercent:-21,duration:1},0)
+  const drifts = list('[data-drift]').map(el => {
+    const x = gsap.quickTo(el,'x',{duration:.65,ease:'power3'})
+    const y = gsap.quickTo(el,'y',{duration:.65,ease:'power3'})
+    return (dx,dy) => {x(dx * el.dataset.drift); y(dy * el.dataset.drift)}
+  })
+  const move = e => {
+    if(e.pointerType==='mouse') drifts.forEach(fn=>fn(e.clientX/innerWidth-.5,e.clientY/innerHeight-.5))
+  }
+  const reset = () => drifts.forEach(fn=>fn(0,0))
+  hero.addEventListener('pointermove',move)
+  hero.addEventListener('pointerleave',reset)
+  return () => {
+    hero.removeEventListener('pointermove',move)
+    hero.removeEventListener('pointerleave',reset)
+  }
+}
+
+function illuminate() {
+  const title = get('.problem h2')
+  const original = title.textContent
+  title.replaceChildren()
+  original.split(' ').forEach(word=>{
+    const span=document.createElement('span')
+    span.textContent=word
+    title.append(span,' ')
+  })
+  gsap.timeline({scrollTrigger:{trigger:title,start:'top 85%',end:'bottom 55%',scrub:true}})
+    .from(title.children,{opacity:.46,duration:.34,stagger:.1,ease:'none'})
+    .from('.problem p',{opacity:.5,y:12,duration:.35},'-=.22')
+  return () => {title.textContent=original}
+}
+
+// El escenario se fija con sticky. Las siete paradas comparten una sola superficie.
+function journey(go) {
+  const section = get('#linea')
+  section.classList.add('horizontal')
+  const object = get('.object .piece')
+  const shape = object.querySelector('.surface')
+  const styles = getComputedStyle(object)
+  const shapes = ['bubble','order','card','receipt','parcel','card','reply']
+    .map(key=>styles.getPropertyValue('--'+key).trim())
+  const faces = list('.object .face')
+  const stops = list('.stations button')
+  const scenes = list('.scene')
+  const tl = gsap.timeline({paused:true,defaults:{ease:'none'}})
+  let active = -1
+  let transition
+  function select(index) {
+    if (active === index) return
+    // El hilo sigue cada píxel. El cambio de contenido termina incluso si se suelta el scroll.
+    transition?.kill()
+    if (active === -1) tl.time(index)
+    else transition = gsap.to(tl, {time:index, duration:.48, ease:'none', overwrite:true})
+    active = index
+    stops.forEach((button,i)=>{
+      button.classList.toggle('lit',i<=index)
+      if(i===index) button.setAttribute('aria-current','step')
+      else button.removeAttribute('aria-current')
+    })
+  }
+  gsap.set(faces.slice(1),{opacity:0})
+  gsap.set(shape,{clipPath:shapes[0]})
+  for(let i=1;i<7;i++) {
+    const at=i-.83
+    tl.to('.track',{xPercent:-100*i,duration:.66,ease:'power2.inOut'},at)
+      .to(scenes[i-1],{opacity:0,duration:.22},at)
+      .from(scenes[i],{opacity:0,duration:.22},at+.44)
+      .to(faces[i-1],{opacity:0,y:-10,duration:.21},at)
+      .to(shape,{clipPath:shapes[i],ease:'power1.inOut',duration:.5},at+.08)
+      .to(object,{rotation:i%2?5:-5,scale:.89,duration:.33,ease:'power1.inOut'},at)
+      .to(object,{rotation:0,scale:1,duration:.33,ease:'power1.out'},at+.33)
+      .fromTo(faces[i],{opacity:0,y:10},{opacity:1,y:0,duration:.24,immediateRender:false},at+.42)
+  }
+  tl.to({},{duration:.17})
+  const progress = gsap.timeline({defaults:{ease:'none'},scrollTrigger:{
+    trigger:section,start:'top top',end:'bottom bottom',scrub:true,
+    onUpdate:self=>select(Math.round(self.progress*6))
+  }})
+  progress.from('.path div',{scaleX:0,duration:1},0)
+    .fromTo('.wake',{xPercent:3},{xPercent:-4,duration:1},0)
+  select(Math.round(progress.scrollTrigger.progress*6))
+  stops.forEach((button,i)=>{
+    button.onclick = () => {
+      const {start,end} = progress.scrollTrigger
+      go(start+(end-start)*i/6)
+    }
+  })
+  return () => {
+    transition?.kill()
+    section.classList.remove('horizontal')
+    stops.forEach(b=>{b.onclick=null})
+  }
+}
+
+function stack() {
+  const cards = list('.step')
+  const group = get('.steps')
+  // Medir desde el grupo evita depender de la posición sticky durante un refresh.
+  const bottom = i => {
+    const style = getComputedStyle(cards[i])
+    const gap = parseFloat(getComputedStyle(group).rowGap)
+    const offset = cards.slice(0,i).reduce((sum,card)=>sum+card.offsetHeight+gap,0)
+    return offset - parseFloat(style.top) + gap + parseFloat(style.paddingBottom)
+  }
+  cards.slice(0,-1).forEach((card,i)=>{
+    gsap.to(card.querySelector('div'), {
+      opacity:0,y:-24,ease:'none',
+      scrollTrigger:{trigger:group, start:()=>`top+=${bottom(i)-24} top`,
+        end:()=>`top+=${bottom(i)+20} top`, scrub:true}
+    })
+  })
+}
+
+let chatPlayed=false
+function demonstration() {
+  gsap.from('.screen',{rotationX:26,rotationY:-13,scale:.76,y:70,ease:'none',
+    scrollTrigger:{trigger:'.demo',start:'top 88%',end:'center 57%',scrub:true}})
+  if(chatPlayed) return
+  const messages = list('.dialogue p')
+  const original = messages.map(node=>node.textContent)
+  const tl = gsap.timeline({scrollTrigger:{trigger:'.screen',start:'top 76%',once:true},
+    onStart:()=>{chatPlayed=true},
+    onComplete:()=>messages.forEach((node,i)=>{node.textContent=original[i]})})
+  // El texto accesible se conserva completo durante la escritura.
+  messages.forEach((node,i)=>{
+    const text = document.createElement('span')
+    text.className='sr'
+    text.textContent=original[i]
+    const chars=Array.from(original[i],letter=>{
+      const span=document.createElement('span')
+      span.setAttribute('aria-hidden','true')
+      span.textContent=letter
+      return span
+    })
+    node.replaceChildren(text,...chars)
+    tl.from(node,{opacity:0,duration:.13})
+      .from(chars,{opacity:0,duration:.045,stagger:.015,ease:'none'},'<.04')
+  })
+  return () => messages.forEach((node,i)=>{
+    node.textContent=original[i]
+  })
+}
+
+export function animatePage(media,go) {
+  media.add(normal,()=>{
+    if(scrollY<10) entrance()
+    const dispose=[water(),illuminate()]
+    return ()=>dispose.forEach(fn=>fn())
+  })
+  media.add(normal+' and (min-width: 901px) and (min-height: 640px)',()=>journey(go))
+  media.add(normal+' and ((max-width: 900px) or (max-height: 639px))',()=>{
+    list('.scene .piece').forEach(piece=>gsap.from(piece,{
+      rotation:-5,scale:.88,opacity:.3,ease:'none',
+      scrollTrigger:{trigger:piece,start:'top 96%',end:'center 72%',scrub:true}
+    }))
+  })
+  media.add(normal+' and (min-width: 901px) and (min-height: 680px)',stack)
+  media.add(normal+' and (max-width: 900px) and (min-height: 620px)',stack)
+  media.add(normal,()=>{
+    const lines = list('.rail').map(section=>{
+      const strand = document.createElement('div')
+      strand.className = 'strand'
+      section.prepend(strand)
+      gsap.from(strand,{scaleY:0,ease:'none',scrollTrigger:{
+        trigger:section,start:'top 81%',end:'bottom 81%',scrub:true
+      }})
+      return strand
+    })
+    const clean=demonstration()
+    gsap.from('.net path',{opacity:0,x:i=>i%2?125:-125,y:i=>i%2?-80:80,
+      stagger:{amount:.52,from:'center'},duration:1,ease:'power1.out',
+      scrollTrigger:{trigger:'.about',start:'top 89%',end:'center 50%',scrub:true}})
+    gsap.from('.founders img',{scale:.88,rotation:-8,y:50,ease:'none',
+      scrollTrigger:{trigger:'.founders',start:'top 75%',end:'bottom bottom',scrub:true}})
+    return () => {clean(); lines.forEach(line=>line.remove())}
+  })
+}
