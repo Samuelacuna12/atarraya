@@ -114,7 +114,7 @@ export const questions = [
   ],
   [
     '¿La IA se cobra aparte?',
-    'No. El chat con IA viene incluido para el uso normal de tu negocio, sin contador de conversaciones.',
+    'Sí. Los chatbots, la creación de imágenes, la edición de videos y otras funciones con IA tienen un costo adicional. Es mucho más económico que contratar a una persona capacitada para cada tarea. Estamos definiendo los precios finales y los conocerás antes de activar cualquier función.',
   ],
   [
     '¿La IA decide por mí?',

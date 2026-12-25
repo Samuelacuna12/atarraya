@@ -160,7 +160,7 @@ function calculate(instant = false) {
   const annual = one('.period input:checked').value === '10'
   const total = prices[count] * (annual ? 10 : 1)
   const empty = count === 0
-  const unit = annual ? 'al año, más IVA' : 'al mes, más IVA'
+  const unit = annual ? 'al año, más IVA. IA aparte' : 'al mes, más IVA. IA aparte'
   const amount = one('.amount span')
   full.setAttribute('aria-pressed', String(count === 12))
   one('.unit').textContent = empty ? 'Elige tus módulos.' : unit
