@@ -8,6 +8,7 @@
   <meta name="description" content="Ventas, inventario, facturación, equipo y marketing conectados desde el chat. La plataforma todo en uno para negocios de Venezuela.">
   <link rel="icon" href="/marca/atarraya-icono-app.svg">
   <link rel="stylesheet" href="./src/style.css">
+  <link rel="stylesheet" href="./src/product.css">
   <script type="module" src="./src/main.js"></script>
 </head>
 <body>
@@ -21,12 +22,15 @@
     <symbol id="pay" viewBox="0 0 24 24"><path d="M12 19H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h13a3 3 0 0 1 3 3v5M2 9h19M6 14h3m6 3 2.5 2.5L22 15"/></symbol>
   </svg>
   <header>
+    <div class="mast">
     <a class="logo" href="#inicio"><img src="/marca/atarraya-horizontal-blanco.svg" alt="Atarraya" width="1271" height="226"></a>
     <button class="menu" aria-expanded="false" aria-controls="nav" aria-label="Menú" type="button"><span></span><span></span></button>
     <nav id="nav" aria-label="Principal">
       <a href="#linea">La línea</a><a href="#modulos">Módulos</a><a href="#trabajo">Cómo trabajamos</a><a href="#precios">Precios</a>
     </nav>
-    <a href="#fundadores" class="btn outline">Quiero ser fundador <!-- arrow --></a>
+    <button type="button" class="login-link">Iniciar sesión</button>
+    <a href="#registro" class="btn trial">Prueba 7 días gratis <!-- arrow --></a>
+    </div>
   </header>
   <main id="contenido">
     <section id="inicio" class="hero">
@@ -44,8 +48,10 @@
         <svg class="orbit wire" viewBox="0 0 1440 600" preserveAspectRatio="none" aria-hidden="true">
           <path d="M204 442 C390 242 805 547 1176 384 C1406 283 1470 504 1062 542 S43 396 43 600"/>
         </svg>
-        <div class="swimmer">
-          <img data-drift="16" src="/img/marino-hero.webp" width="1122" height="1402" alt="" fetchpriority="high">
+        <div class="swimmer"><div class="marino" data-drift="16">
+          <img class="body" src="/img/marino-hero.webp" width="1122" height="1402" alt="" fetchpriority="high">
+          <img class="tail" src="/img/marino-hero.webp" width="1122" height="1402" alt="">
+        </div>
         </div>
         <div class="floaters">
           <div class="float ask"><span data-drift="23"><!-- chat -->¿Tienes en talla M?</span></div>
@@ -60,7 +66,7 @@
           <div class="intro">
             <p>Un cliente te escribe y Atarraya conecta lo demás: la venta, el cobro, la factura, el inventario y la próxima compra.</p>
             <div class="actions">
-              <a class="btn" href="#fundadores">Quiero ser fundador <!-- arrow --></a>
+              <a class="btn" href="#registro">Regístrate y prueba 7 días gratis <!-- arrow --></a>
               <a class="btn outline" href="#linea">Ver cómo funciona <!-- down --></a>
             </div>
           </div>
@@ -96,12 +102,11 @@
         <h2>Pregúntale a tu negocio.</h2>
         <p>Escribe como le escribirías a un socio. Atarraya responde con tus propios datos.</p>
         <div class="screen">
-          <div class="bar"><img src="/marca/atarraya-horizontal-blanco.svg" width="1271" height="226" alt="Atarraya"><i></i></div>
-          <div class="dialogue">
-            <p>¿Cuánto gané esta semana?</p>
-            <p>Ganaste $842 después de gastos. Tu mejor producto fue la camisa de lino.</p>
-            <p>¿Qué tengo que reponer?</p>
-            <p>Tres productos. Te cuesta $210 y tienes caja para hacerlo. ¿Preparo el pedido?</p>
+          <div class="bar"><img src="/marca/atarraya-horizontal-cobalto.svg" width="1271" height="226" alt="Atarraya"><i></i></div>
+          <div class="workspace">
+            <div class="sidebar" aria-hidden="true"><!-- sidebar --></div>
+            <div class="conversation"><!-- dialogue --></div>
+            <!-- metrics -->
           </div>
         </div>
         <small>Datos de ejemplo.</small>
@@ -134,6 +139,7 @@
             <span class="unit">al mes, más IVA</span>
             <p class="discount">Pagas 10 meses y usas 12</p>
             <output class="sr" aria-live="polite"></output>
+            <a class="btn start" href="#registro">Empezar mis 7 días gratis <!-- arrow --></a>
             <!-- threads -->
           </div>
         </div>
@@ -160,23 +166,24 @@
         <div><!-- questions --></div>
       </div>
     </section>
-    <section id="fundadores" class="founders block">
+    <section id="registro" class="signup block">
       <div class="wrap">
         <div>
-          <h2>Sé de los primeros en conectar su negocio.</h2>
-          <p>Cuéntanos qué vendes y qué te quita más tiempo. Te escribimos cuando abramos tu grupo.</p>
+          <h2>Regístrate y ten 7 días gratis.</h2>
+          <p>Cuéntanos de tu negocio y entra a conocer Atarraya por dentro.</p>
           <img src="/img/marino-celebra.webp" alt="" width="1254" height="1254" loading="lazy">
         </div>
-        <noscript><p>La lista de fundadores abre muy pronto.</p></noscript>
-        <form method="dialog">
-          <label>Tu nombre<input name="nombre" autocomplete="name" required maxlength="100"></label>
-          <label>Tu negocio<input name="negocio" autocomplete="organization" required maxlength="120"></label>
-          <label>Tu WhatsApp<input name="telefono" type="tel" autocomplete="tel" required maxlength="26"></label>
+        <noscript><p>Activa JavaScript para entrar a la versión de prueba.</p></noscript>
+        <form id="registration" method="dialog" autocomplete="off">
+          <p id="selection" hidden></p>
+          <label>Tu nombre<input name="nombre" required maxlength="100"></label>
+          <label>Tu negocio<input name="negocio" required maxlength="120"></label>
+          <label>Tu WhatsApp<input name="telefono" type="tel" required maxlength="26"></label>
           <label>¿Qué quieres resolver primero?
             <select name="modulo" required><option value=""></option><!-- choices --></select>
           </label>
           <div class="terminus">
-            <button class="btn" type="submit">Quiero ser fundador <!-- arrow --></button>
+            <button class="btn" type="submit">Empezar mis 7 días gratis <!-- arrow --></button>
           </div>
           <p role="status"></p>
         </form>
@@ -190,5 +197,41 @@
       <p>Hecho para Venezuela.</p>
     </div>
   </footer>
+  <dialog id="access" aria-labelledby="login-title" aria-describedby="login-info" data-lenis-prevent>
+    <div class="login">
+      <button class="dismiss" type="button" aria-label="Cerrar"><i class="plus" aria-hidden="true"></i></button>
+      <img src="/marca/atarraya-horizontal-cobalto.svg" width="1271" height="226" alt="Atarraya">
+      <h2 id="login-title">Esta es una versión de prueba</h2>
+      <p id="login-info">Entra con estos datos para conocer Atarraya. Todo lo que verás es de ejemplo.</p>
+      <div class="credentials">
+        <span>Usuario: <b>Admin</b> · Clave: <b>Admin</b></span>
+        <button type="button" class="fill">Usar estos datos</button>
+      </div>
+      <form id="login-form" method="dialog" autocomplete="off">
+        <label>Usuario<input id="user" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="login-error" autofocus></label>
+        <label>Clave<input id="pass" type="password" autocomplete="off" aria-describedby="login-error"></label>
+        <p role="alert" id="login-error"></p>
+        <button type="submit" class="btn">Entrar <!-- arrow --></button>
+      </form>
+    </div>
+    <div class="app" hidden>
+      <div class="appbar">
+        <img src="/marca/atarraya-horizontal-cobalto.svg" width="1271" height="226" alt="Atarraya">
+        <strong id="trial-title">Versión de prueba · Datos de ejemplo</strong>
+        <button type="button" class="logout">Cerrar sesión</button>
+      </div>
+      <div class="app-body">
+        <div class="sidebar" role="group" aria-label="Módulos"><!-- navigation --></div>
+        <div class="app-content">
+          <label class="switcher">Módulos<select><!-- choices --></select></label>
+          <div class="dash">
+            <div class="active-module" aria-live="polite"><h2></h2><p></p><div class="sample"></div></div>
+            <div class="screen"><h2>Pregúntale a tu negocio.</h2><!-- dialogue --></div>
+          </div>
+          <!-- metrics -->
+        </div>
+      </div>
+    </div>
+  </dialog>
 </body>
 </html>

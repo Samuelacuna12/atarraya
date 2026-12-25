@@ -1,75 +1,426 @@
 /* Las siete siluetas comparten sus vértices para interpolar el recorte. */
 .piece {
-  container-type:inline-size; width:min(36vw,53vh,610px); aspect-ratio:5/4;
-  position:relative;display:grid;place-items:center;filter:drop-shadow(0 30px 26px #06166654);
-  --bubble:polygon(3% 27%,4% 24%,6% 22%,10% 21%,50% 21%,91% 21%,95% 22%,97% 25%,98% 30%,98% 50%,98% 65%,97% 70%,94% 74%,89% 75%,84% 75%,78% 75%,72% 75%,66% 75%,60% 75%,54% 75%,48% 75%,42% 75%,36% 75%,30% 75%,13% 89%,14% 75%,9% 75%,5% 73%,3% 69%,3% 62%,3% 50%,3% 33%);
-  --order:polygon(6% 16%,7% 12%,9% 9%,13% 8%,50% 8%,87% 8%,91% 9%,93% 12%,94% 16%,94% 50%,94% 83%,93% 87%,91% 90%,87% 91%,84% 91%,78% 91%,72% 91%,66% 91%,60% 91%,54% 91%,48% 91%,42% 91%,36% 91%,30% 91%,24% 91%,18% 91%,13% 91%,9% 90%,7% 87%,6% 83%,6% 50%,6% 30%);
-  --card:polygon(0% 23%,1% 19%,3% 16%,7% 15%,50% 15%,93% 15%,97% 16%,99% 19%,100% 23%,100% 50%,100% 77%,99% 81%,97% 84%,93% 85%,84% 85%,78% 85%,72% 85%,66% 85%,60% 85%,54% 85%,48% 85%,42% 85%,36% 85%,30% 85%,24% 85%,18% 85%,7% 85%,3% 84%,1% 81%,0% 77%,0% 50%,0% 30%);
-  --receipt:polygon(15% 6%,15% 4%,16% 2%,18% 1%,50% 1%,82% 1%,84% 2%,85% 4%,85% 6%,85% 50%,85% 97%,80% 91%,75% 97%,70% 91%,65% 97%,60% 91%,55% 97%,50% 91%,45% 97%,40% 91%,35% 97%,30% 91%,25% 97%,20% 91%,15% 97%,15% 90%,15% 80%,15% 70%,15% 60%,15% 50%,15% 30%,15% 10%);
-  --parcel:polygon(13% 25%,18% 16%,23% 6%,26% 6%,50% 6%,74% 6%,77% 6%,82% 16%,87% 25%,87% 50%,87% 88%,87% 94%,86% 95%,83% 95%,81% 95%,78% 95%,72% 95%,66% 95%,60% 95%,54% 95%,48% 95%,42% 95%,36% 95%,30% 95%,24% 95%,18% 95%,15% 95%,14% 95%,13% 94%,13% 90%,13% 50%,13% 30%);
-  --reply:polygon(2% 21%,3% 17%,5% 14%,9% 13%,50% 13%,91% 13%,95% 14%,97% 17%,98% 21%,98% 50%,98% 71%,97% 76%,94% 79%,89% 80%,86% 80%,87% 94%,70% 80%,66% 80%,60% 80%,54% 80%,48% 80%,42% 80%,36% 80%,30% 80%,24% 80%,18% 80%,9% 80%,5% 79%,3% 76%,2% 71%,2% 50%,2% 30%);
+  container-type: inline-size;
+  width: min(36vw, 53vh, 610px);
+  aspect-ratio: 5/4;
+  position: relative;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 30px 26px #06166654);
 }
-.surface {position:absolute;inset:0;background:linear-gradient(153deg,#fff 20%,#ecf0ff 64%,#bbceff);clip-path:var(--bubble)}
-.p1 .surface {clip-path:var(--order)}
-.p2 .surface,.p5 .surface {clip-path:var(--card)}
-.p3 .surface {clip-path:var(--receipt)}
-.p4 .surface {clip-path:var(--parcel)}
-.p6 .surface {clip-path:var(--reply)}
-.face,.mini>div {display:grid;align-content:center;gap:.86em;font-weight:650;color:var(--navy)}
-.face {position:absolute;width:77%;font-size:5.3cqw}
-.face>div,.mini>div>div,.mini .reward>div,.product,.piece article>div,.mini article>div {display:flex;align-items:center;gap:.56em}
-.face b,.face em,.mini b,.mini em {margin-left:auto}
-.face .icon,.mini .icon {color:var(--blue);width:1.35em;height:1.35em}
-.face strong {font-size:1.53em;letter-spacing:-.038em;line-height:1.12}
-.face em,.mini em {display:inline-flex;align-items:center;justify-content:center;background:var(--lime);border-radius:.5em;padding:.35em;font-style:normal;font-weight:700}
-.face em .icon,.mini em .icon {width:1em;height:1em;stroke-width:2.8;color:var(--navy)}
-.shirt {width:3em;color:var(--blue);flex:none}
-.product {font-size:.86em}
-.product strong {font-size:1.13em}
-.p1 .face,.face.p1 {width:70%}
-.p2 .face strong,.face.p2 strong {font-size:3.5em;color:var(--blue)}
-.rule {border-top:1.5px dashed #869ad3}
-.piece article {display:grid;gap:1em;max-width:100%}
-.p3 .face,.face.p3 {width:55%;font-size:4.6cqw}
-.p4 .face,.face.p4 {width:60%;padding-top:15cqw;font-size:4.4cqw;gap:.55em}
-.fold {position:absolute;bottom:calc(50% + 19cqw);width:74cqw;left:-7cqw;height:16cqw;background:linear-gradient(90deg,transparent 42%,var(--lime) 42% 58%,transparent 58%),var(--sky);clip-path:polygon(14% 0,86% 0,100% 100%,0% 100%)}
-.barcode {width:30%;height:1em;background:repeating-linear-gradient(90deg,var(--navy) 0 2px,transparent 2px 4px,var(--navy) 4px 5px,transparent 5px 8px)}
-.p5 .face b,.face.p5 b {font-size:1.55em}
-.p6 .face,.face.p6 {gap:.46em}
-.mini {container-type:inline-size;width:min(100%,420px);justify-self:center;display:grid;place-items:center}
-.mini>div {position:relative;width:85%;min-height:48cqw;border-radius:5cqw;padding:5cqw;font-size:4.3cqw;gap:.66em;box-shadow:0 18px 40px #05136959,inset 0 0 0 1px #fff;background:linear-gradient(132deg,white,#dfe8ff);transform:rotate(-3deg)}
-.mini>div>span {display:block;background:var(--blue);border-radius:3cqw 3cqw 3cqw .6cqw;padding:.5em .9em;color:white;justify-self:start}
-.mini.m1 span:last-child {display:flex;align-items:center;gap:.5em;justify-self:end;background:white;color:var(--navy)}
-.mini.m1 .shirt {width:2.2em}
-.mini article {display:grid;gap:.5em}
-.mini article strong {font-size:1.4em}
-.m2 em {position:absolute;right:-8%;top:4%;transform:rotate(7deg);gap:.3em}
-.stockpile,.catalogue {justify-content:space-around}
-.stockpile .shirt,.catalogue .shirt {width:22%;background:#c6d4ff;border-radius:16%;padding:3%}
-.catalogue .shirt {width:30%}
-.mini .shirt:nth-child(2) {color:#6095fa}
-.mini .shirt:nth-child(3) {color:var(--navy)}
-.mini .shirt:nth-child(4) {color:white}
-.meter {display:block;width:100%;height:.62em;border-radius:22px;background:linear-gradient(90deg,var(--blue) var(--fill),#becbfa var(--fill))}
-.person {width:1.6em;aspect-ratio:1;flex:none;border-radius:40%;background:radial-gradient(circle at 50% 35%,white 20%,transparent 21%),radial-gradient(circle at 50% 103%,white 38%,transparent 39%),var(--blue)}
-.mini .reward {background:var(--blue);border-radius:3cqw;color:white;padding:1.25em .8em;flex-direction:column}
-.reward div {margin-top:.4em;color:var(--navy)}
-.reward em:last-child {background:none;border:1px dashed white;color:white;width:1.8em;height:1.8em}
-.sizes i {font-style:normal;padding:.24em .85em;border-radius:.5em;background:white}
-.sizes i:nth-child(2) {background:var(--blue);color:white}
-.campaign svg:last-child {width:68%}
-.mini.m9>div {display:flex;align-items:center;justify-content:center;background:none;box-shadow:none}
-.post {position:relative;background:var(--sky);padding:1em;box-shadow:0 12px 28px #07125644;border-radius:1em;border:3px solid white;transform:rotate(-8deg)}
-.post .shirt {width:32cqw}
-.post:last-child {transform:rotate(9deg);margin-left:-2em;background:var(--navy);height:49cqw}
-.post:last-child .shirt {color:var(--sky);width:24cqw}
-.post svg+svg {position:absolute;width:7cqw;left:40%}
-.shop {justify-content:space-around}
-.shop .shirt {width:40%}
-.shop strong {display:block;font-size:2em;margin:.15em 0}
-.shop em {background:var(--blue);color:white;width:100%;padding-inline:1em}
-.search {background:white;border-radius:2em;padding:.5em 1em}
-@media(max-width:640px) {
-  .piece {width:min(84vw,360px)}
-  .mini {max-width:320px}
+.surface {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(153deg, #fff 20%, #ecf0ff 64%, #bbceff);
+  clip-path: var(--bubble);
+}
+.p1 .surface {
+  clip-path: var(--order);
+}
+.p2 .surface,
+.p5 .surface {
+  clip-path: var(--card);
+}
+.p3 .surface {
+  clip-path: var(--receipt);
+}
+.p4 .surface {
+  clip-path: var(--parcel);
+}
+.p6 .surface {
+  clip-path: var(--reply);
+}
+.face,
+.mini > div {
+  display: grid;
+  align-content: center;
+  gap: 0.86em;
+  font-weight: 650;
+  color: var(--navy);
+}
+.face {
+  position: absolute;
+  width: 77%;
+  font-size: 5.3cqw;
+}
+.face > div,
+.mini > div > div,
+.mini .reward > div,
+.product,
+.piece article > div,
+.mini article > div {
+  display: flex;
+  align-items: center;
+  gap: 0.56em;
+}
+.face b,
+.face em,
+.mini b,
+.mini em {
+  margin-left: auto;
+}
+.face .icon,
+.mini .icon {
+  color: var(--blue);
+  width: 1.35em;
+  height: 1.35em;
+}
+.face strong {
+  font-size: 1.53em;
+  letter-spacing: -0.038em;
+  line-height: 1.12;
+}
+.face em,
+.mini em {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--lime);
+  border-radius: 0.5em;
+  padding: 0.35em;
+  font-style: normal;
+  font-weight: 700;
+}
+.face em .icon,
+.mini em .icon {
+  width: 1em;
+  height: 1em;
+  stroke-width: 2.8;
+  color: var(--navy);
+}
+.shirt {
+  width: 3em;
+  color: var(--blue);
+  flex: none;
+}
+.product {
+  font-size: 0.86em;
+}
+.product strong {
+  font-size: 1.13em;
+}
+.p1 .face,
+.face.p1 {
+  width: 70%;
+}
+.p2 .face strong,
+.face.p2 strong {
+  font-size: 3.5em;
+  color: var(--blue);
+}
+.rule {
+  border-top: 1.5px dashed #869ad3;
+}
+.piece article {
+  display: grid;
+  gap: 1em;
+  max-width: 100%;
+}
+.p3 .face,
+.face.p3 {
+  width: 55%;
+  font-size: 4.6cqw;
+}
+.p4 .face,
+.face.p4 {
+  width: 60%;
+  padding-top: 15cqw;
+  font-size: 4.4cqw;
+  gap: 0.55em;
+}
+.fold {
+  position: absolute;
+  bottom: calc(50% + 19cqw);
+  width: 74cqw;
+  left: -7cqw;
+  height: 16cqw;
+  background: linear-gradient(90deg, transparent 42%, var(--lime) 42% 58%, transparent 58%), var(--sky);
+  clip-path: polygon(14% 0, 86% 0, 100% 100%, 0% 100%);
+}
+.barcode {
+  width: 30%;
+  height: 1em;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--navy) 0 2px,
+    transparent 2px 4px,
+    var(--navy) 4px 5px,
+    transparent 5px 8px
+  );
+}
+.p5 .face b,
+.face.p5 b {
+  font-size: 1.55em;
+}
+.p6 .face,
+.face.p6 {
+  gap: 0.46em;
+}
+.mini {
+  container-type: inline-size;
+  width: min(100%, 580px);
+  justify-self: center;
+  display: grid;
+  place-items: center;
+}
+.mini > div {
+  position: relative;
+  width: 92%;
+  min-height: 52cqw;
+  border-radius: 5cqw;
+  padding: 5cqw;
+  font-size: 4.55cqw;
+  gap: 0.66em;
+  box-shadow:
+    0 18px 40px #05136959,
+    inset 0 0 0 1px #fff;
+  background: linear-gradient(132deg, white, #dfe8ff);
+  transform: rotate(-3deg);
+}
+.mini > div > span {
+  display: block;
+  background: var(--blue);
+  border-radius: 3cqw 3cqw 3cqw 0.6cqw;
+  padding: 0.5em 0.9em;
+  color: white;
+  justify-self: start;
+}
+.mini.m1 span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  justify-self: end;
+  background: white;
+  color: var(--navy);
+}
+.mini.m1 .shirt {
+  width: 2.2em;
+}
+.mini article {
+  display: grid;
+  gap: 0.5em;
+}
+.mini article strong {
+  font-size: 1.4em;
+}
+.m2 em {
+  position: absolute;
+  right: -4%;
+  top: 2%;
+  transform: rotate(7deg);
+  gap: 0.3em;
+}
+.stockpile,
+.catalogue {
+  justify-content: space-around;
+}
+.stockpile .shirt,
+.catalogue .shirt {
+  width: 22%;
+  background: #c6d4ff;
+  border-radius: 16%;
+  padding: 3%;
+}
+.catalogue .shirt {
+  width: 30%;
+}
+.mini .shirt:nth-child(2) {
+  color: #6095fa;
+}
+.mini .shirt:nth-child(3) {
+  color: var(--navy);
+}
+.mini .shirt:nth-child(4) {
+  color: white;
+}
+.meter {
+  display: block;
+  width: 100%;
+  height: 0.62em;
+  border-radius: 22px;
+  background: linear-gradient(90deg, var(--blue) var(--fill), #becbfa var(--fill));
+}
+.person {
+  width: 1.6em;
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 40%;
+  background:
+    radial-gradient(circle at 50% 35%, white 20%, transparent 21%),
+    radial-gradient(circle at 50% 103%, white 38%, transparent 39%), var(--blue);
+}
+.mini .reward {
+  background: var(--blue);
+  border-radius: 3cqw;
+  color: white;
+  padding: 1.25em 0.8em;
+  flex-direction: column;
+}
+.reward div {
+  margin-top: 0.4em;
+  color: var(--navy);
+}
+.reward em:last-child {
+  background: none;
+  border: 1px dashed white;
+  color: white;
+  width: 1.8em;
+  height: 1.8em;
+}
+.sizes i {
+  font-style: normal;
+  padding: 0.24em 0.85em;
+  border-radius: 0.5em;
+  background: white;
+}
+.sizes i:nth-child(2) {
+  background: var(--blue);
+  color: white;
+}
+.campaign svg:last-child {
+  width: 68%;
+}
+.mini.m9 > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  box-shadow: none;
+}
+.post {
+  position: relative;
+  background: var(--sky);
+  padding: 1em;
+  box-shadow: 0 12px 28px #07125644;
+  border-radius: 1em;
+  border: 3px solid white;
+  transform: rotate(-8deg);
+}
+.post .shirt {
+  width: 32cqw;
+}
+.post:last-child {
+  transform: rotate(9deg);
+  margin-left: -2em;
+  background: var(--navy);
+  height: 49cqw;
+}
+.post:last-child .shirt {
+  color: var(--sky);
+  width: 24cqw;
+}
+.post svg + svg {
+  position: absolute;
+  width: 7cqw;
+  left: 40%;
+}
+.shop {
+  justify-content: space-around;
+}
+.shop .shirt {
+  width: 40%;
+}
+.shop strong {
+  display: block;
+  font-size: 2em;
+  margin: 0.15em 0;
+}
+.shop em {
+  background: var(--blue);
+  color: white;
+  width: 100%;
+  padding-inline: 1em;
+}
+.search {
+  background: white;
+  border-radius: 2em;
+  padding: 0.5em 1em;
+}
+@media (max-width: 640px) {
+  .piece {
+    width: min(84vw, 360px);
+  }
+  .mini {
+    max-width: 320px;
+  }
+}
+
+/* Venta, conversión y asiento del mismo pago mixto. */
+.face .split,
+.mini article .split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.26em;
+  padding: 0.6em 0;
+  border-block: 1px solid #bdc9ec;
+}
+.split div {
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+}
+.face small,
+.mini small {
+  font-size: 0.83em;
+  color: #404c76;
+  line-height: 1.35;
+}
+.face .money {
+  font-size: 1.22em;
+  gap: 0.24em;
+}
+.money b {
+  color: var(--blue);
+}
+.p2 .face,
+.face.p2 {
+  font-size: 4.7cqw;
+  gap: 0.45em;
+}
+.p3 .face,
+.face.p3 {
+  width: 62%;
+  font-size: 4.45cqw;
+  top: 13%;
+}
+.p3 .face article,
+.face.p3 article {
+  gap: 0.7em;
+}
+.p5 .face,
+.face.p5 {
+  font-size: 4.4cqw;
+  gap: 0.56em;
+}
+.p5 .face div:last-child b,
+.face.p5 div:last-child b {
+  font-size: 1em;
+}
+.p4 .fold {
+  clip-path: polygon(13% 0, 87% 0, 100% 100%, 0 100%);
+  bottom: calc(50% + 19cqw);
+}
+.m4 > div,
+.m2 > div {
+  font-size: 4.35cqw;
+}
+.m4 > div > svg {
+  width: 100%;
+  max-height: 21cqw;
+}
+.mini > div {
+  box-shadow:
+    0 18px 38px #05136933,
+    inset 0 0 0 1.5px #fff;
+}
+.mini.m9 > div {
+  box-shadow: none;
+}
+.p3 .face article,
+.face.p3 article {
+  gap: 0.57em;
+}
+.face small,
+.mini small {
+  text-wrap: balance;
 }
