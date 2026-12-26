@@ -220,6 +220,10 @@ export interface Magnet {
   options?: string[][]
   product?: string
   intro?: string
+  /** Textos de resultado del diagnóstico, de menor a mayor. */
+  results?: string[]
+  /** Respuesta que recibe una salida amable en lugar de pasar a ventas. */
+  gentle?: { answer: string; text: string }
 }
 export const sectionKinds = [
   'Portada',

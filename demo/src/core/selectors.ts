@@ -1,6 +1,6 @@
 import { accounts } from './types'
-import type { Account, Ad, Branch, Order, Payroll, Product, Scope, State } from './types'
-import { byId, dateKey, day, sum } from './format'
+import type { Account, Ad, Magnet, Branch, Order, Payroll, Product, Scope, State } from './types'
+import { byId, dateKey, day, normalize, sum } from './format'
 export const within = (scope: Scope, b: Branch) => scope === 'Todas' || scope === b
 export const scoped = <T extends { branch: Branch }>(s: State, rows: T[]) =>
   rows.filter((x) => within(s.scope, x.branch))
@@ -164,4 +164,24 @@ export function receiptStatus(s: State, ref: string, client: string) {
     : byId(s.orders, p.order).client !== client
       ? 'Posible fraude. La referencia ya figura en otro cliente.'
       : 'Pago registrado para este cliente. No lo cobres de nuevo.'
+}
+
+/** Producto que mejor responde a lo que la persona eligió. Prefiere lo disponible en su talla. */
+export function matchMagnet(s: State, m: Magnet, answers: string[]) {
+  const size = answers.find((a) => /^(xs|s|m|l|xl|xxl)$/i.test(a.trim()))?.trim().toUpperCase() ?? '',
+    words = answers.map(normalize)
+  const free = (p: Product) =>
+    sum(p.variants, (v) => (!size || v.split(' · ')[0] === size ? Math.max(0, stock(s, p.id + ':' + v)) : 0))
+  const fits = (p: Product) =>
+    words.some((w) => w.length > 3 && normalize(p.name).includes(w))
+      ? 2
+      : words.some((w) => w === normalize(p.category))
+        ? 1
+        : 0
+  const ranked = s.products
+    .map((p) => ({ p, fit: fits(p), n: free(p) }))
+    .filter((x) => x.fit)
+    .sort((a, b) => b.fit - a.fit || +(b.n > 0) - +(a.n > 0))
+  const p = m.product ? byId(s.products, m.product) : (ranked[0]?.p ?? s.products[0])
+  return { p, size, available: free(p), sku: p.id + ':' + (p.variants.find((v) => v.split(' · ')[0] === size) ?? p.variants[0]) }
 }

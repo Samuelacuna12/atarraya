@@ -208,7 +208,7 @@ function OrderDetail({ o, close }: { o: Order; close: () => void }) {
       <div className="history">
         <h3>Del origen a la recompra</h3>
         <Row
-          title={ad ? ad.name : o.source}
+          title={ad ? ad.name : (s.pages.find((p) => p.id === o.source)?.name ?? o.source)}
           description={ad && owner ? 'Ganancia del anuncio · ' + money(adProfit(s, ad.id)) : client.origin}
         />
         <Row title={o.id + ' · ' + o.stage} description={short(o.at)} />

@@ -1459,3 +1459,29 @@ form.row {
   color: var(--blue);
   box-shadow: 0 1px 4px #0a155226;
 }
+
+.public {
+  min-height: 100dvh;
+  padding: 0;
+  margin: 0;
+  max-width: none;
+  background: white;
+}
+.public-back {
+  position: fixed;
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--navy);
+  color: white;
+  border-radius: 30px;
+  padding: 10px 18px;
+  font-weight: 650;
+  font-size: 0.9rem;
+  box-shadow: 0 8px 24px #0a155247;
+  white-space: nowrap;
+  z-index: 5;
+}

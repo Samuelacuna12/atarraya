@@ -20,6 +20,7 @@ import {
   credit,
   library,
   lots,
+  matchMagnet,
 } from './selectors'
 
 export function check(ok: unknown, msg = 'Revisa los valores e intenta de nuevo.'): asserts ok {
@@ -411,6 +412,10 @@ function save(s: State, a: Extract<Action, { type: 'guardar' }>) {
       break
     case 'magnets':
       check(a.value.questions.length && a.value.questions.every(value), 'Agrega al menos una pregunta.')
+      check(
+        !a.value.options || a.value.options.every((o) => !o.length || (o.length > 1 && o.every(value))),
+        'Cada pregunta necesita dos o más opciones, o ninguna para escribir libremente.',
+      )
       break
     case 'pages':
       check(a.value.blocks.length && a.value.blocks.every(value), 'Agrega contenido a la página.')
@@ -870,6 +875,8 @@ function apply(s: State, a: Action) {
         'Abre un imán publicado y completa los datos.',
       )
       const origin = a.origin || m.origin,
+        gentle = !!m.gentle && a.answers.includes(m.gentle.answer),
+        found = matchMagnet(s, m, a.answers),
         existing = s.clients.find((c) => c.phone === a.phone)
       const c = existing ?? {
         id: key(s, 'C'),
@@ -878,13 +885,13 @@ function apply(s: State, a: Action) {
         instagram: '',
         branch: branches[0],
         owner: s.people[2].id,
-        tags: ['Prospecto'],
-        size: '',
+        tags: [gentle ? 'Más adelante' : 'Prospecto'],
+        size: found.size,
         tastes: a.answers.join(', '),
         origin,
         consent: a.consent,
-        interest: s.products[0].id,
-        unread: true,
+        interest: found.p.id,
+        unread: !gentle,
       }
       if (!existing) s.clients.unshift(c)
       s.leads.unshift({ magnet: m.id, at: s.now, client: c.id, answers: a.answers, origin })
@@ -894,16 +901,20 @@ function apply(s: State, a: Action) {
         channel: 'WhatsApp',
         text: m.name + ' · ' + a.answers.join(' · '),
       })
-      apply(s, {
-        type: 'crearTarea',
-        value: {
-          client: c.id,
-          title: 'Revisar ' + m.name + ' de ' + c.name,
-          owner: c.owner,
-          due: s.now + day,
-          kind: 'Tarea',
-        },
-      })
+      if (!gentle)
+        save(s, {
+          type: 'guardar',
+          collection: 'tasks',
+          value: {
+            id: key(s, 'T'),
+            done: false,
+            client: c.id,
+            title: 'Responder a ' + c.name + ' · ' + m.name,
+            owner: c.owner,
+            due: s.now + day,
+            kind: 'Tarea',
+          },
+        })
       break
     }
     case 'visita':

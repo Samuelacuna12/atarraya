@@ -151,6 +151,22 @@ function App() {
       </a>
     </nav>
   )
+  // Lo que ve el cliente al escanear un QR o abrir un enlace: sin menús ni avisos del negocio.
+  const Public = section === 'publico' ? modules[path as keyof typeof modules] : undefined
+  if (Public)
+    return (
+      <main className="public" id="main" ref={main} tabIndex={-1}>
+        <Suspense fallback={<p role="status">Cargando…</p>}>
+          <Public />
+        </Suspense>
+        {history.state?.level > 0 && (
+          <button className="public-back" onClick={() => back()}>
+            <ArrowLeft />
+            Volver a Atarraya
+          </button>
+        )}
+      </main>
+    )
   return (
     <>
       <a
