@@ -310,11 +310,16 @@ export function Modal({
     document.body,
   )
 }
-export function Confirm({ label, children, action }: Content & { label: string; action: () => void }) {
+export function Confirm({
+  label,
+  children,
+  action,
+  tone = 'danger',
+}: Content & { label: string; action: () => void; tone?: 'danger' | 'primary' }) {
   const [open, set] = useState(false)
   return (
     <>
-      <Button tone="danger" onClick={() => set(true)}>
+      <Button tone={tone} onClick={() => set(true)}>
         {label}
       </Button>
       {open && (
@@ -323,7 +328,7 @@ export function Confirm({ label, children, action }: Content & { label: string; 
           <div className="row end">
             <Button onClick={() => set(false)}>Cancelar</Button>
             <Button
-              tone="danger"
+              tone={tone}
               onClick={() => {
                 set(false)
                 action()

@@ -218,6 +218,15 @@ export function seed(now = Date.now()): State {
         due: now + day,
         text: 'Ven a probar nuestra colección de lino.',
       },
+      {
+        id: 'PR0',
+        name: 'Semana de vestidos',
+        clients: clients.filter((c) => c.consent).map((c) => c.id),
+        control: clients.filter((c) => c.consent).filter((_, i) => i % 5 === 1).map((c) => c.id),
+        due: now - 9 * day,
+        sent: now - 9 * day,
+        text: 'Llegaron vestidos nuevos. ¿Te apartamos el tuyo?',
+      },
     ],
     google: {
       name: 'Casa Lino',
@@ -299,9 +308,13 @@ export function seed(now = Date.now()): State {
         { person: 'U2', text: 'Seguimiento de las reservas en tienda', at: now - day },
       ],
       'marketing.afiliados': [{ client: 'C0', code: 'LINO01', percent: 5 }],
-      'marketing.calendario': [
-        { name: 'Día de la Madre', month: 5 },
-        { name: 'Navidad', month: 12, day: 25 },
+      'marketing.premio': { name: '$5 de saldo', amount: 500 },
+      'marketing.reposicion': [{ id: 'R1', client: 'C8', sku: 'L109:M · Coral', qty: 2, every: 60, next: now + 2 * day }],
+      'marketing.buscados': [
+        { client: 'C11', text: 'Sandalias de cuero', at: now - 2 * day },
+        { client: 'C23', text: 'Sandalias de cuero', at: now - 4 * day },
+        { client: 'C5', text: 'Bolso tejido', at: now - 6 * day },
+        { client: 'C36', text: 'Sandalias de cuero', at: now - 9 * day },
       ],
       'anuncios.autonomia': 'Pedir aprobación',
       'anuncios.perfiles': [
@@ -361,7 +374,7 @@ export function seed(now = Date.now()): State {
             ad: i < 3 ? 'AD' + i : undefined,
             // Parte de las compras llega por las páginas publicadas.
             source:
-              i === 0 && d > 0 && d <= 30 ? 'PV1' : i === 7 && d > 0 && d <= 45 ? 'PV2' : i < 3 ? 'Anuncio' : 'Tienda',
+              i === 0 && d > 0 && d <= 30 ? 'PV1' : i === 7 && d > 0 && d <= 45 ? 'PV2' : i === 9 && d > 0 && d <= 60 ? 'Referido LINO01' : i < 3 ? 'Anuncio' : 'Tienda',
           },
         },
         {
