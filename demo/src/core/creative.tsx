@@ -202,6 +202,15 @@ function garment(c: C, piece: Piece, cx: number, cy: number, size: number, turn 
     line('M31 20Q50 23 69 20')
     line('M41 22L31 86M50 23V89M59 22L69 86', 0.4, 0.32)
     line('M15 82Q50 91 85 82', 0.22, 0.5, [0.9, 0.6])
+  } else if (p.category === 'Conjuntos') {
+    line('M36 7Q50 22 64 7M37.4 6.6Q50 19 62.6 6.6', 0.35)
+    line(
+      'M14 26L27 33M86 26L73 33M30 49.4Q50 52.4 70 49.4M22 92L46.4 94M53.6 94L78 92',
+      0.22,
+      0.5,
+      [0.9, 0.6],
+    )
+    line('M29.4 61Q50 64 70.6 61M50 60V76', 0.35)
   } else {
     line('M35 10Q50 32 65 10M36.5 9.6Q50 28 63.5 9.6', 0.35)
     line('M8 36L25 46M92 36L75 46M28 83Q50 88.6 72 83', 0.25, 0.55, [0.9, 0.6])
@@ -295,14 +304,14 @@ export function drawPiece(c: C, w: number, h: number, piece: Piece, slide = 0, e
     c.fillRect(0, 0, 1080, H)
     c.save()
     c.beginPath()
-    c.roundRect(60, 60, 960, H - 440, 56)
+    c.roundRect(60, 60, 960, bottom - 416, 56)
     c.clip()
     c.fillStyle = paper
     c.fillRect(0, 0, 1080, H)
     garment(c, piece, 540, piece.photo ? (H - 380) / 2 : H * 0.66, piece.photo ? 860 : 1500 + 60 * (1 - e))
     c.restore()
     c.fillStyle = ink
-    write(c, piece.detail || p.name + ' de cerca', 80, H - 270, 920, 74, 760, { max: 2, font })
+    write(c, piece.detail || p.name + ' de cerca', 80, bottom - 225, 920, 74, 760, { max: 2, font })
     mark(ink)
   } else if (slide === 2) {
     c.fillStyle = brand.color
@@ -323,7 +332,10 @@ export function drawPiece(c: C, w: number, h: number, piece: Piece, slide = 0, e
     garment(c, piece, 540, H * 0.36, 780)
     c.fillStyle = onAccent
     c.textAlign = 'center'
-    const y = write(c, 'Escríbenos y te apartamos tu talla', 540, H * 0.36 + 520, 860, 82, 760, { max: 2, font })
+    const y = write(c, 'Escríbenos y te apartamos tu talla', 540, H * 0.36 + 520, 860, 82, 760, {
+      max: 2,
+      font,
+    })
     tag(c, piece.price, 540, y + 56, ink, '#ffffff', 64, true)
     mark(onAccent, 540, 'center')
   } else if (look === 'Vitrina') {
@@ -342,8 +354,8 @@ export function drawPiece(c: C, w: number, h: number, piece: Piece, slide = 0, e
     c.globalAlpha = 1
     c.fillStyle = ink
     c.textAlign = 'center'
-    const y = write(c, piece.title, 540, b + 112, 920, 88, 770, { max: 2, font })
-    tag(c, piece.price, 540, y + 42, ink, '#ffffff', 48, true)
+    write(c, piece.title, 540, b + 112, 920, 88, 770, { max: 2, font })
+    tag(c, piece.price, 850, b - 50, ink, '#ffffff', 52, true)
     mark(ink, 540, 'center')
   } else if (look === 'Cartel') {
     c.fillStyle = brand.color

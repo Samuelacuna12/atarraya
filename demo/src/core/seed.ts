@@ -1,6 +1,6 @@
 import { branches, skills } from './types'
 import type { State, Product, Client, Action, Branch, Person } from './types'
-import { day, dateKey, fromInput } from './format'
+import { byId, day, dateKey, fromInput } from './format'
 import { replay } from './engine'
 
 const catalog = [
@@ -188,26 +188,45 @@ export function seed(now = Date.now()): State {
         visits: 86,
       },
     ],
-    assets: products.slice(0, 3).map((p, i) => ({
+    assets: (
+      [
+        ['Imagen', 'De la oficina al paseo', 'Clientes frecuentes', 'Editorial', 0],
+        ['Historia', 'Un pantalón, tres planes', 'Clientes frecuentes', 'Cartel', 1],
+        ['Historia', 'Lista para el fin de semana', 'Primera compra', 'Vitrina', 2],
+        ['Video', 'Tu próxima falda favorita', 'Primera compra', 'Editorial', 7],
+        ['Carrusel', 'Estrena de pies a cabeza', 'Todos', 'Vitrina', 22],
+        ['Imagen', 'Siempre fresca', 'Todos', 'Cartel', 4],
+      ] as const
+    ).map(([format, copy, profile, look, p], i) => ({
       id: 'B' + (i + 1),
-      name: p.name + ' · Colección natural',
-      product: p.id,
-      copy: 'De la oficina al paseo',
-      format: i ? 'Historia' : 'Imagen',
-      profile: 'Clientes frecuentes',
-      approved: !i,
+      name: products[p].name + ' · ' + format,
+      product: products[p].id,
+      copy,
+      format,
+      profile,
+      look,
+      approved: ![1, 2].includes(i),
     })),
-    ads: products.slice(0, 4).map((p, i) => ({
+    ads: products.slice(0, 5).map((product, i) => ({
       id: 'AD' + i,
-      name: ['Lino en Valencia', 'Siluetas de verano', 'Colección Alba', 'Estrena este viernes'][i],
+      name: ['Lino en Valencia', 'Siluetas de verano', 'Colección Alba', 'Estrena este viernes', 'Pantalón al mejor precio'][i],
       network: i === 2 ? 'Google' : 'Meta',
       audience: 'Ropa fresca en Valencia',
-      product: p.id,
+      product: (i === 4 ? products[1] : product).id,
       spend: 0,
       cap: 10000 + i * 5000,
-      approved: i < 3,
+      approved: i !== 3,
       paused: false,
-      copy: 'Descubre ' + p.name,
+      copy: [
+        'Tan fresca que se te olvida el calor',
+        'Un pantalón para todo el fin de semana',
+        'El vestido que resuelve cualquier plan',
+        'Llegó tu blusa favorita',
+        'Pantalón recto a $48',
+      ][i],
+      angle: ['Comodidad', 'Ocasión', 'Ocasión', 'Novedad', 'Precio'][i],
+      test: i === 1 || i === 4 ? 'T1' : undefined,
+      asset: i === 0 ? 'B1' : undefined,
     })),
     promos: [
       {
@@ -320,9 +339,28 @@ export function seed(now = Date.now()): State {
       'anuncios.perfiles': [
         {
           name: 'Profesionales de Valencia',
-          interest: 'Lino para oficina',
+          interest: 'Ropa de lino, oficina y almuerzos',
           exclude: 'Buscan ropa deportiva',
+          category: 'Camisas',
         },
+        {
+          name: 'Salidas de fin de semana',
+          interest: 'Vestidos, playa y planes con amigas',
+          exclude: 'Ya compraron en los últimos 14 días',
+          category: 'Vestidos',
+        },
+      ],
+      'anuncios.diario': [
+        { at: now - 5 * day, text: 'Colección Alba empezó con tope de $200.', ad: 'AD2' },
+        { at: now - 19 * day, text: 'Frené Pantalón al mejor precio: gastó $18 y no trajo ventas.', ad: 'AD4' },
+      ],
+      'anuncios.aprendizajes': [
+        { ad: 'AD4', product: 'L102', angle: 'Precio', works: false, text: 'Hablar solo del precio no vendió este pantalón.' },
+      ],
+      'imagenes.calendario': [
+        { id: 'K1', asset: 'B1', date: dateKey(now), channel: 'Instagram', done: false },
+        { id: 'K2', asset: 'B4', date: dateKey(now + 2 * day), channel: 'Historias', done: false },
+        { id: 'K3', asset: 'B5', date: dateKey(now + 4 * day), channel: 'Instagram', done: false },
       ],
       'imagenes.marca': { name: 'Casa Lino', color: '#273e5c', accent: '#e7d3b3', font: 'Urbanist' },
       'paginas.versiones': [
@@ -354,6 +392,7 @@ export function seed(now = Date.now()): State {
   const sku = (i: number, j = 0) => products[i].id + ':' + products[i].variants[j]
   const level = (b: Branch, key: string) => b + '|' + key
   let receipt = 1001
+  add(today - 24 * day, { type: 'invertir', id: 'AD4', amount: 1800 })
   for (let d = 89; d >= 0; d--) {
     const n = d > 6 ? 1 + pick(3) : [5, 7, 4, 6, 4, 6, 4][d]
     for (let j = 0; j < n; j++) {
@@ -499,6 +538,7 @@ export function seed(now = Date.now()): State {
       done: false,
     })),
   )
+  byId(state.ads, 'AD4').paused = true
   state.waitlist.push({ id: 'W1', client: 'C4', sku: sku(0, 2), notified: false })
   for (const [i, c] of clients.entries()) {
     const channel = i % 2 ? 'Instagram' : 'WhatsApp',

@@ -102,7 +102,7 @@ export function Empty({ children, title = 'Sin resultados' }: Content & { title?
     <div className="empty">
       <img src="../img/marino-chat.webp" alt="" />
       <h3>{title}</h3>
-      {children || 'Intenta otra búsqueda o quita los filtros.'}
+      {children || (/resultado|encontr|coincid/i.test(title) && 'Intenta otra búsqueda o quita los filtros.')}
     </div>
   )
 }

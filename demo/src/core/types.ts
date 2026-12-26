@@ -266,6 +266,9 @@ export interface Ad {
   asset?: string
   copy: string
   angle?: string
+  profile?: string
+  /** Campañas que se comparan entre sí. */
+  test?: string
 }
 export interface Asset {
   id: string
@@ -279,6 +282,8 @@ export interface Asset {
   look?: 'Editorial' | 'Vitrina' | 'Cartel'
   variant?: string
   detail?: string
+  /** Pieza de la que nació esta versión. */
+  base?: string
 }
 export interface Promo {
   id: string

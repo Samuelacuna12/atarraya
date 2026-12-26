@@ -5,6 +5,8 @@ export const shapes: Record<string, string> = {
   Vestidos:
     'M32 6 L42 7 Q50 23 58 7 L68 6 L76 25 L65 29 L62 38 Q76 68 82 86 Q50 99 18 86 Q24 68 38 38 L35 29 L24 25Z',
   Faldas: 'M32 14 Q50 17 68 14 L87 85 Q50 94 13 85Z',
+  Conjuntos:
+    'M37 5 L23 10 L12 28 L26 36 L31 30 L29 52 Q50 55 71 52 L69 30 L74 36 L88 28 L77 10 L63 5 Q50 17 37 5Z M29 57 Q50 60 71 57 L79 95 L54 97 L50 76 L46 97 L21 95Z',
   Chaquetas: 'M35 8 L20 15 L5 70 L20 76 L31 45 L28 89 L72 89 L69 45 L80 76 L95 70 L80 15 L65 8Z',
 }
 export const shirt =
@@ -34,8 +36,7 @@ export function ProductArt({
 }) {
   const color = variantColor(p, variant)
   const id = useId().replace(/:/g, ''),
-    shape =
-      shapes[p.category] ?? shirt
+    shape = shapes[p.category] ?? shirt
   const collar = p.category === 'Camisas' || p.category === 'Chaquetas'
   return (
     <svg className="product-art" width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
@@ -89,7 +90,9 @@ export function ProductArt({
                   ? 'M38 38H62M35 44H65L70 84M35 44L30 84'
                   : p.category === 'Faldas'
                     ? 'M31 21H69M42 23L32 82M58 23L68 82'
-                    : 'M35 10Q50 33 65 10M28 82Q50 86 72 82'
+                    : p.category === 'Conjuntos'
+                      ? 'M36 7Q50 23 64 7M30 61Q50 64 70 61M50 60V75'
+                      : 'M35 10Q50 33 65 10M28 82Q50 86 72 82'
             }
           />
         )}
