@@ -22,14 +22,14 @@
   background: white;
   z-index: 1;
 }
-.threads > a {
+.threads .swipe a {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 16px;
   border-bottom: 1px solid var(--line);
 }
-.threads > a[aria-current] {
+.threads .swipe a[aria-current] {
   background: var(--mist);
   box-shadow: inset 3px 0 var(--blue);
 }

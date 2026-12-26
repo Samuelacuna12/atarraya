@@ -136,7 +136,11 @@ test('aprobar nómina → recibos, asientos y caja con comisiones una sola vez',
   assert.equal(cash(s) - cash(x), amount)
   assert.equal(balance(x, 'Comisiones por pagar'), 0)
   assert.equal(x.payrolls[0].slips?.length, 6)
-  assert.ok(x.commissions.every((c) => c.payroll === 'N1'))
+  assert.ok(
+    x.commissions.every(
+      (c) => c.payroll === (s.commissions.find((y) => y.order === c.order)?.payroll ?? 'N1'),
+    ),
+  )
   assert.equal(
     sum(accounts, (k) => balance(x, k)),
     0,

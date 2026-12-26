@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import {
   useStore,
+  Steps,
+  usePhone,
+  ProductArt,
   dispatch,
   go,
   Button,
@@ -56,105 +59,119 @@ export function Editor({ p, close }: { p?: Product; close: () => void }) {
   return (
     <Modal title={p ? 'Editar producto' : 'Nuevo producto'} close={close} wide>
       <form onSubmit={submit(save)}>
-        <div className="grid2">
-          <Field required label="Nombre" name="name" maxLength={72} defaultValue={p?.name} />
-          <Select label="Categoría" name="category" defaultValue={p?.category}>
-            {[...new Set(s.products.map((x) => x.category)), 'Accesorios'].map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </Select>
-          <Field name="supplier" label="Proveedor" required defaultValue={p?.supplier} />
-          <Field name="color" type="color" label="Color principal" defaultValue={p?.color ?? '#90a1cc'} />
-          <Field
-            name="price"
-            type="number"
-            label="Precio en USD"
-            step=".01"
-            min=".01"
-            required
-            defaultValue={p && p.price / 100}
-          />
-          <Field
-            name="cost"
-            type="number"
-            label="Costo en USD"
-            step=".01"
-            min=".01"
-            required
-            defaultValue={p && p.cost / 100}
-          />
-          <Field
-            name="min"
-            type="number"
-            label="Mínimo entre tiendas"
-            min={0}
-            required
-            defaultValue={p?.min ?? 4}
-          />
-          <Field
-            name="target"
-            type="number"
-            label="Meta de reposición"
-            min={1}
-            required
-            defaultValue={p?.target ?? 12}
-          />
-        </div>
-        <Field
-          label="Tallas y colores separados por comas"
-          name="variants"
-          required
-          defaultValue={p?.variants.join(', ') ?? 'M · Blanco, S · Blanco, L · Blanco'}
-        />
-        <Field
-          name="days"
-          type="number"
-          label="Días hasta la recompra"
-          min={1}
-          required
-          defaultValue={p?.days ?? 30}
-        />
-        {s.settings.recipes && (
+        <Steps phoneOnly labels={['Producto', 'Precio y reposición', 'Variantes']}>
+          <div className="grid2">
+            <Field required label="Nombre" name="name" maxLength={72} defaultValue={p?.name} />
+            <Select label="Categoría" name="category" defaultValue={p?.category}>
+              {[...new Set(s.products.map((x) => x.category)), 'Accesorios'].map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </Select>
+            <Field name="supplier" label="Proveedor" required defaultValue={p?.supplier} />
+            <Field name="color" type="color" label="Color principal" defaultValue={p?.color ?? '#90a1cc'} />
+          </div>
+          <div className="grid2">
+            <Field
+              name="price"
+              type="number"
+              label="Precio en USD"
+              step=".01"
+              min=".01"
+              required
+              defaultValue={p && p.price / 100}
+            />
+            <Field
+              name="cost"
+              type="number"
+              label="Costo en USD"
+              step=".01"
+              min=".01"
+              required
+              defaultValue={p && p.cost / 100}
+            />
+            <Field
+              name="min"
+              type="number"
+              label="Mínimo entre tiendas"
+              min={0}
+              required
+              defaultValue={p?.min ?? 4}
+            />
+            <Field
+              name="target"
+              type="number"
+              label="Meta de reposición"
+              min={1}
+              required
+              defaultValue={p?.target ?? 12}
+            />
+          </div>
           <>
-            <h3>Receta por unidad</h3>
-            {recipe.map((l, i) => (
-              <div key={i} className="row">
-                <Select
-                  className="grow"
-                  aria-label="Componente"
-                  value={l.sku}
-                  onChange={(e) => set(recipe.map((x, j) => (j === i ? { ...x, sku: e.target.value } : x)))}
+            <Field
+              label="Tallas y colores separados por comas"
+              name="variants"
+              required
+              defaultValue={p?.variants.join(', ') ?? 'M · Blanco, S · Blanco, L · Blanco'}
+            />
+            <Field
+              name="days"
+              type="number"
+              label="Días hasta la recompra"
+              min={1}
+              required
+              defaultValue={p?.days ?? 30}
+            />
+            {s.settings.recipes && (
+              <>
+                <h3>Receta por unidad</h3>
+                {recipe.map((l, i) => (
+                  <div key={i} className="row">
+                    <Select
+                      className="grow"
+                      aria-label="Componente"
+                      value={l.sku}
+                      onChange={(e) =>
+                        set(recipe.map((x, j) => (j === i ? { ...x, sku: e.target.value } : x)))
+                      }
+                    >
+                      <SkuOptions />
+                    </Select>
+                    <input
+                      className="qty"
+                      inputMode="numeric"
+                      type="number"
+                      min={1}
+                      required
+                      aria-label="Cantidad del componente"
+                      value={l.qty}
+                      onChange={(e) =>
+                        set(recipe.map((x, j) => (i === j ? { ...x, qty: +e.target.value } : x)))
+                      }
+                    />
+                    <IconButton
+                      label="Quitar componente"
+                      onClick={() => set(recipe.filter((_, j) => i !== j))}
+                    >
+                      <Trash2 />
+                    </IconButton>
+                  </div>
+                ))}
+                <Button
+                  onClick={() => {
+                    const item = s.products.find((x) => x.id !== p?.id)!
+                    set([...recipe, { sku: item.id + ':' + item.variants[0], qty: 1 }])
+                  }}
                 >
-                  <SkuOptions />
-                </Select>
-                <input
-                  className="qty"
-                  type="number"
-                  min={1}
-                  required
-                  aria-label="Cantidad del componente"
-                  value={l.qty}
-                  onChange={(e) => set(recipe.map((x, j) => (i === j ? { ...x, qty: +e.target.value } : x)))}
-                />
-                <IconButton label="Quitar componente" onClick={() => set(recipe.filter((_, j) => i !== j))}>
-                  <Trash2 />
-                </IconButton>
-              </div>
-            ))}
-            <Button
-              onClick={() => {
-                const item = s.products.find((x) => x.id !== p?.id)!
-                set([...recipe, { sku: item.id + ':' + item.variants[0], qty: 1 }])
-              }}
-            >
-              <Plus />
-              Agregar componente
+                  <Plus />
+                  Agregar componente
+                </Button>
+              </>
+            )}
+            <Button type="submit" tone="primary">
+              Guardar producto
             </Button>
           </>
-        )}
-        <Button type="submit" tone="primary">
-          Guardar producto
-        </Button>
+        </Steps>
       </form>
     </Modal>
   )
@@ -259,8 +276,14 @@ export function PurchaseForm({ close, initial }: { close: () => void; initial?: 
     }
     if (
       dispatch(
-        [...groups].map(([supplier, lines]) => ({ type: 'comprar', supplier, lines, branch })),
-        'Pedido al proveedor · Simulado',
+        [...groups].map(([supplier, lines]) => ({
+          type: 'comprar',
+          approval: true,
+          supplier,
+          lines,
+          branch,
+        })),
+        'Pedido al proveedor',
       )
     ) {
       close()
@@ -276,7 +299,7 @@ export function PurchaseForm({ close, initial }: { close: () => void; initial?: 
           ))}
         </Select>
         {lines.map((l, i) => (
-          <div className="stack inset" key={i}>
+          <div className="stack inset purchase-line" key={i}>
             <div className="row">
               <Select
                 className="grow"
@@ -289,6 +312,7 @@ export function PurchaseForm({ close, initial }: { close: () => void; initial?: 
               <input
                 type="number"
                 className="qty"
+                inputMode="numeric"
                 required
                 min={1}
                 aria-label={'Cantidad ' + (i + 1)}
@@ -302,7 +326,12 @@ export function PurchaseForm({ close, initial }: { close: () => void; initial?: 
               )}
             </div>
             <div className="spread">
-              <small>{productOf(s, l.sku).supplier}</small>
+              <div className="row grow">
+                <ProductArt p={productOf(s, l.sku)} variant={l.sku} size={36} />
+                <small className="grow">
+                  {l.sku.split(':')[1]} · {productOf(s, l.sku).supplier}
+                </small>
+              </div>
               <strong>{money(productOf(s, l.sku).cost * l.qty)}</strong>
             </div>
           </div>
@@ -312,12 +341,13 @@ export function PurchaseForm({ close, initial }: { close: () => void; initial?: 
           Agregar variante
         </Button>
         <small>
-          Se crea una orden por proveedor. La recepción aumenta la existencia y la cuenta por pagar.
+          Se solicita una aprobación por proveedor. Al recibir la compra se actualizan la existencia y la
+          cuenta por pagar.
         </small>
         <div className="spread">
           <h2>{money(amount)}</h2>
           <Button tone="primary" type="submit">
-            Enviar pedido simulado
+            Solicitar compra
           </Button>
         </div>
       </form>
@@ -329,12 +359,18 @@ export function Count({ close }: { close: () => void }) {
     [branch, choose] = useState<Branch>(s.scope === 'Todas' ? branches[0] : s.scope),
     [q, write] = useState(''),
     [counts, set] = useState<Record<string, string>>({}),
+    phone = usePhone(),
+    [index, setIndex] = useState(0),
     [seconds, tick] = useState(300)
   useEffect(() => {
     const timer = setInterval(() => tick((n) => Math.max(n - 1, 0)), 1000)
     return () => clearInterval(timer)
   }, [])
   const lines = s.products.flatMap((p) => p.variants.map((v) => p.id + ':' + v))
+  const valid = lines.filter((k) => matches(q, label(s, k))),
+    sku = valid[index],
+    qty = sku ? stock(s, sku, branch) : 0
+  const count = +(counts[sku] || qty)
   const changes = Object.entries(counts)
     .filter(([, v]) => v !== '')
     .map(([sku, v]) => ({ sku, qty: +v - stock(s, sku, branch) }))
@@ -360,7 +396,14 @@ export function Count({ close }: { close: () => void }) {
           ))}
         </Select>
       </div>
-      <Filter value={q} onChange={write} placeholder="Filtrar producto o talla" />
+      <Filter
+        value={q}
+        onChange={(v) => {
+          write(v)
+          setIndex(0)
+        }}
+        placeholder="Filtrar producto o talla"
+      />
       <form
         onSubmit={submit(() => {
           if (!Object.values(counts).some((v) => v !== ''))
@@ -379,29 +422,87 @@ export function Count({ close }: { close: () => void }) {
             close()
         })}
       >
-        <Button type="submit" tone="primary">
-          Confirmar conteo · {changes.length} diferencias
-        </Button>
-        <Table
-          heads={['Variante', 'Sistema', 'Conteo físico']}
-          rows={lines
-            .filter((k) => matches(q, label(s, k)))
-            .map((k) => ({
-              key: k,
-              cells: [
-                label(s, k),
-                stock(s, k, branch),
+        {phone &&
+          (sku ? (
+            <div className="count-one stack">
+              <div className="row">
+                <ProductArt p={productOf(s, sku)} variant={sku} size={65} />
+                <div className="grow">
+                  <h3>{label(s, sku)}</h3>
+                  <small>
+                    Sistema · {qty} {qty === 1 ? 'unidad' : 'unidades'}
+                  </small>
+                </div>
+              </div>
+              <div className="count-dial">
+                <Button
+                  aria-label="Restar unidad"
+                  onClick={() => set({ ...counts, [sku]: String(Math.max(0, count - 1)) })}
+                >
+                  −
+                </Button>
                 <input
+                  aria-label="Conteo físico"
+                  inputMode="numeric"
                   type="number"
-                  className="qty"
-                  aria-label={label(s, k)}
                   min={0}
-                  value={counts[k] ?? ''}
-                  onChange={(e) => set({ ...counts, [k]: e.target.value })}
-                />,
-              ],
-            }))}
-        />
+                  placeholder={String(qty)}
+                  value={counts[sku] ?? ''}
+                  onChange={(e) => set({ ...counts, [sku]: e.target.value })}
+                />
+                <Button
+                  aria-label="Sumar unidad"
+                  onClick={() => set({ ...counts, [sku]: String(count + 1) })}
+                >
+                  +
+                </Button>
+              </div>
+              <div className="spread">
+                <Button disabled={!index} onClick={() => setIndex(index - 1)}>
+                  Anterior
+                </Button>
+                <small>
+                  {index + 1} / {valid.length}
+                </small>
+                <Button
+                  onClick={() => {
+                    set({ ...counts, [sku]: String(count) })
+                    if (index < valid.length - 1) setIndex(index + 1)
+                  }}
+                >
+                  {index === valid.length - 1 ? 'Contar' : 'Siguiente'}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <p>Sin variantes con este filtro.</p>
+          ))}
+        <Button type="submit" tone="primary">
+          Confirmar conteo · {changes.length} {changes.length === 1 ? 'diferencia' : 'diferencias'}
+        </Button>
+        {!phone && (
+          <Table
+            heads={['Variante', 'Sistema', 'Conteo físico']}
+            rows={lines
+              .filter((k) => matches(q, label(s, k)))
+              .map((k) => ({
+                key: k,
+                cells: [
+                  label(s, k),
+                  stock(s, k, branch),
+                  <input
+                    type="number"
+                    className="qty"
+                    inputMode="numeric"
+                    aria-label={label(s, k)}
+                    min={0}
+                    value={counts[k] ?? ''}
+                    onChange={(e) => set({ ...counts, [k]: e.target.value })}
+                  />,
+                ],
+              }))}
+          />
+        )}
       </form>
     </Modal>
   )

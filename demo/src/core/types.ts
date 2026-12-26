@@ -29,6 +29,7 @@ export interface Client {
   consent: boolean
   origin: string
   interest: string
+  archived?: boolean
   unread: boolean
 }
 export interface Message {
@@ -271,7 +272,7 @@ export interface Review {
 export interface Approval {
   id: string
   title: string
-  kind: 'Nómina' | 'Pieza' | 'Anuncio' | 'Reseña' | 'Promoción' | 'Cobro' | 'Recompra'
+  kind: 'Compra' | 'Nómina' | 'Pieza' | 'Anuncio' | 'Reseña' | 'Promoción' | 'Cobro' | 'Recompra'
   ref: string
   status: 'Pendiente' | 'Aprobada' | 'Rechazada' | 'Cancelada'
 }
@@ -284,7 +285,39 @@ export interface Settings {
   lots: boolean
   recipes: boolean
 }
+export const alertKinds = [
+  'Mensaje',
+  'Promesa',
+  'Pago recibido',
+  'Pago por confirmar',
+  'Existencia baja',
+  'Anuncio frenado',
+  'Por aprobar',
+  'Recompra',
+  'Reseña',
+  'Meta',
+  'Cierre del día',
+] as const
+export type AlertKind = (typeof alertKinds)[number]
+export interface BusinessAlert {
+  id: string
+  kind: AlertKind
+  at: number
+  title: string
+  path: string
+  branch?: Branch
+  read: Role[]
+}
+export interface Preferences {
+  muted: AlertKind[]
+  restStart: string
+  restEnd: string
+  summary: boolean
+  system: boolean
+}
 export interface State {
+  alerts: BusinessAlert[]
+  preferences: Record<Role, Preferences>
   now: number
   seq: number
   role: Role
@@ -365,6 +398,10 @@ type Save = {
   [K in keyof Collections]: { type: 'guardar'; collection: K; value: Collections[K][number] }
 }[keyof Collections]
 export type Action =
+  | { type: 'archivar'; id: string; archived: boolean }
+  | { type: 'reloj' }
+  | { type: 'preferencias'; value: Partial<Preferences> }
+  | { type: 'leerAviso'; id: string }
   | Save
   | { type: 'vista'; role?: Role; scope?: Scope }
   | { type: 'ajustes'; value: Partial<Settings> }
@@ -389,7 +426,7 @@ export type Action =
   | { type: 'notaFiscal'; id: string; kind: 'Crédito' | 'Débito'; amount: number; reason: string }
   | { type: 'moverInventario'; branch: Branch; reason: string; to?: Branch; lot?: string; lines: Line[] }
   | { type: 'producir'; sku: string; qty: number; branch: Branch; lot?: string }
-  | { type: 'comprar'; branch: Branch; lines: Line[]; supplier: string }
+  | { type: 'comprar'; approval?: boolean; branch: Branch; lines: Line[]; supplier: string }
   | { type: 'registrarAsiento'; value: Pick<Entry, 'debit' | 'credit' | 'amount' | 'memo' | 'branch'> }
   | { type: 'conciliar'; id: string; entry: string }
   | { type: 'cerrarMes'; period: string }

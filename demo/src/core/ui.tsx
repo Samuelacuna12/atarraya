@@ -1,3 +1,6 @@
+import { go, useLayer, usePhone } from './navigation'
+import { dispatch } from './store'
+import { ArrowLeft, Ellipsis } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import type {
   ReactNode,
@@ -26,14 +29,45 @@ export function Badge({ children, className = '' }: Content) {
 export function Card({ children, className = '' }: Content) {
   return <section className={'card ' + className}>{children}</section>
 }
-export function Header({ title, subtitle, children }: Content & { title: string; subtitle?: ReactNode }) {
+export function Header({
+  title,
+  subtitle,
+  children,
+  more,
+}: Content & { title: string; subtitle?: ReactNode; more?: ReactNode }) {
+  const [options, set] = useState(false),
+    phone = usePhone()
   return (
     <header className="page-title spread">
       <div>
         <h1>{title}</h1>
         {subtitle && <p>{subtitle}</p>}
       </div>
-      <div className="row">{children}</div>
+      <div className="row">
+        {more &&
+          (phone ? (
+            <>
+              <IconButton label="Más opciones" onClick={() => set(true)}>
+                <Ellipsis />
+              </IconButton>
+              {options && (
+                <Modal title="Más opciones" close={() => set(false)}>
+                  <div
+                    className="stack"
+                    onClick={(e) => {
+                      if ((e.target as Element).closest('a,button')) set(false)
+                    }}
+                  >
+                    {more}
+                  </div>
+                </Modal>
+              )}
+            </>
+          ) : (
+            more
+          ))}
+        {children}
+      </div>
     </header>
   )
 }
@@ -46,8 +80,15 @@ export function Heading({ title, children }: Content & { title: ReactNode }) {
   )
 }
 export function Tabs({ items, active }: { items: Record<string, string>; active: string }) {
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = ref.current?.querySelector<HTMLElement>('[aria-current]')
+    if (el && ref.current)
+      ref.current.scrollLeft =
+        el.offsetLeft - ref.current.offsetLeft - (ref.current.clientWidth - el.clientWidth) / 2
+  }, [active])
   return (
-    <nav className="tabs" aria-label="Secciones">
+    <nav ref={ref} className="tabs" aria-label="Secciones">
       {Object.entries(items).map(([href, text]) => (
         <a key={href} href={'#' + href} aria-current={active === href ? 'page' : undefined}>
           {text}
@@ -61,7 +102,7 @@ export function Empty({ children, title = 'Sin resultados' }: Content & { title?
     <div className="empty">
       <img src="../img/marino-chat.webp" alt="" />
       <h3>{title}</h3>
-      {children || 'Prueba con otra búsqueda o quita los filtros.'}
+      {children || 'Intenta otra búsqueda o quita los filtros.'}
     </div>
   )
 }
@@ -69,7 +110,18 @@ export function Field({ label, ...p }: InputHTMLAttributes<HTMLInputElement> & {
   return (
     <label className={p.type === 'checkbox' ? 'check' : 'field'}>
       {p.type !== 'checkbox' && label}
-      <input {...p} />
+      <input
+        inputMode={
+          p.type === 'number'
+            ? p.step && p.step !== 1
+              ? 'decimal'
+              : 'numeric'
+            : p.type === 'tel'
+              ? 'tel'
+              : undefined
+        }
+        {...p}
+      />
       {p.type === 'checkbox' && label}
     </label>
   )
@@ -200,7 +252,11 @@ export function Modal({
   close,
   side = false,
   wide = false,
-}: Content & { title: string; close: () => void; side?: boolean; wide?: boolean }) {
+  routed = false,
+}: Content & { title: string; close: () => void; side?: boolean; wide?: boolean; routed?: boolean }) {
+  const phone = usePhone()
+  useLayer(close, routed)
+  const drag = useRef<number>(0)
   const ref = useRef<HTMLDialogElement>(null),
     id = useId()
   useEffect(() => {
@@ -223,14 +279,32 @@ export function Modal({
       }}
     >
       <div className="sheet">
-        <div className="spread sheet-title">
+        <div
+          className="spread sheet-title"
+          onPointerDown={(e) => {
+            if (phone && !side && !(e.target as Element).closest('button')) {
+              drag.current = e.clientY
+              e.currentTarget.setPointerCapture(e.pointerId)
+            }
+          }}
+          onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId))
+              ref.current!.style.translate = '0 ' + Math.max(0, e.clientY - drag.current) + 'px'
+          }}
+          onPointerCancel={() => (ref.current!.style.translate = '')}
+          onPointerUp={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              ref.current!.style.translate = ''
+              if (e.clientY - drag.current > 65) close()
+            }
+          }}
+        >
           <h2 id={id}>{title}</h2>
-          <IconButton label="Cerrar" onClick={close}>
-            <X />
+          <IconButton label={phone && side ? 'Volver' : 'Cerrar'} onClick={close}>
+            {phone && side ? <ArrowLeft /> : <X />}
           </IconButton>
         </div>
         {children}
-        <Notice />
       </div>
     </dialog>,
     document.body,
@@ -271,7 +345,16 @@ export function submit(fn: (data: FormData) => void) {
 }
 export const str = (d: FormData, k: string) => String(d.get(k) ?? '').trim()
 export function Notice() {
-  const [note, set] = useState<{ text: string; error: boolean }>()
+  const [layer, setLayer] = useState<Element | null>(null)
+  useEffect(() => {
+    const observer = new MutationObserver(() =>
+      setLayer([...document.querySelectorAll('dialog[open]')].at(-1) ?? null),
+    )
+    observer.observe(document.body, { subtree: true, childList: true, attributeFilter: ['open'] })
+    return () => observer.disconnect()
+  }, [])
+  const start = useRef([0, 0])
+  const [note, set] = useState<{ text: string; error: boolean; path?: string; id?: string }>()
   useEffect(() => {
     let timer: number
     const f = (e: Event) => {
@@ -286,12 +369,37 @@ export function Notice() {
       window.removeEventListener('notice', f)
     }
   }, [])
-  return (
-    <div role={note?.error ? 'alert' : 'status'} className={'notice ' + (note?.error ? 'bad' : '')}>
+  const banner = (
+    <div
+      onTouchStart={(e) => (start.current = [e.touches[0].clientX, e.touches[0].clientY])}
+      onTouchEnd={(e) => {
+        if (
+          Math.hypot(
+            e.changedTouches[0].clientX - start.current[0],
+            e.changedTouches[0].clientY - start.current[1],
+          ) > 32
+        )
+          set(undefined)
+      }}
+      role={note?.error ? 'alert' : 'status'}
+      className={'notice ' + (note?.error ? 'bad' : '')}
+    >
       {note && (
         <>
           {note.error ? <AlertCircle /> : <CheckCircle2 />}
-          {note.text}
+          {note.path ? (
+            <button
+              onClick={() => {
+                set(undefined)
+                dispatch({ type: 'leerAviso', id: note.id! })
+                go(note.path!)
+              }}
+            >
+              {note.text}
+            </button>
+          ) : (
+            note.text
+          )}
           <IconButton label="Descartar aviso" onClick={() => set(undefined)}>
             <X />
           </IconButton>
@@ -299,4 +407,5 @@ export function Notice() {
       )}
     </div>
   )
+  return layer ? createPortal(banner, layer) : banner
 }

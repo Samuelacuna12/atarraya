@@ -41,6 +41,7 @@ const surnames =
   'Rojas León Silva Castro Medina Torres Herrera Pérez García Díaz Soto Gil Mora Suárez Vera León Ruiz Méndez Campos Ortiz Gómez Bello Salas Bravo Rivas Ríos Duarte Paz Parra Reyes Vega Serrano Meza Fuentes Molina Araque Navarro Pinto Ávila Marín Cordero Espinoza León Guevara Costa'.split(
     ' ',
   )
+import { collect, defaultPreferences } from './alerts'
 export function seed(now = Date.now()): State {
   const today = fromInput(dateKey(now) + 'T00:00')
   const products: Product[] = catalog.map(([name, category, price, cost, color], i) => ({
@@ -71,7 +72,7 @@ export function seed(now = Date.now()): State {
     name,
     job: ['Dueña', 'Contador', 'Vendedora', 'Vendedor', 'Diseñadora', 'Encargado'][i],
     branch: branches[i % 2],
-    salary: [480, 420, 280, 280, 340, 380][i] * 100,
+    salary: [150, 120, 90, 90, 100, 110][i] * 100,
     goal: (i + 5) * 50000,
     bonus: i === 2 ? 1500 : 0,
     deduction: 0,
@@ -81,7 +82,7 @@ export function seed(now = Date.now()): State {
     id: 'C' + i,
     name: first + ' ' + surnames[i],
     phone: '+00 000 000 ' + String(1000 + i),
-    instagram: '@' + first.toLowerCase() + '.ejemplo' + i,
+    instagram: '@' + first.toLowerCase() + '.vlc' + i,
     branch: branches[i % 2],
     owner: 'U' + (2 + (i % 2)),
     tags: [['Frecuente', 'VIP', 'Nueva colección', 'Mayorista'][i % 4]],
@@ -94,6 +95,8 @@ export function seed(now = Date.now()): State {
   }))
   const s: State = {
     now,
+    alerts: [],
+    preferences: defaultPreferences(),
     seq: 100,
     role: 'Dueño',
     scope: 'Todas',
@@ -146,31 +149,27 @@ export function seed(now = Date.now()): State {
         asset: 'B1',
       },
     ],
-    assets: products
-      .slice(0, 3)
-      .map((p, i) => ({
-        id: 'B' + (i + 1),
-        name: p.name + ' · Colección natural',
-        product: p.id,
-        copy: 'De la oficina al paseo',
-        format: i ? 'Historia' : 'Imagen',
-        profile: 'Clientes frecuentes',
-        approved: !i,
-      })),
-    ads: products
-      .slice(0, 4)
-      .map((p, i) => ({
-        id: 'AD' + i,
-        name: ['Lino en Valencia', 'Siluetas de verano', 'Colección Alba', 'Estrena este viernes'][i],
-        network: i === 2 ? 'Google' : 'Meta',
-        audience: 'Ropa fresca en Valencia',
-        product: p.id,
-        spend: 0,
-        cap: 10000 + i * 5000,
-        approved: i < 3,
-        paused: false,
-        copy: 'Descubre ' + p.name,
-      })),
+    assets: products.slice(0, 3).map((p, i) => ({
+      id: 'B' + (i + 1),
+      name: p.name + ' · Colección natural',
+      product: p.id,
+      copy: 'De la oficina al paseo',
+      format: i ? 'Historia' : 'Imagen',
+      profile: 'Clientes frecuentes',
+      approved: !i,
+    })),
+    ads: products.slice(0, 4).map((p, i) => ({
+      id: 'AD' + i,
+      name: ['Lino en Valencia', 'Siluetas de verano', 'Colección Alba', 'Estrena este viernes'][i],
+      network: i === 2 ? 'Google' : 'Meta',
+      audience: 'Ropa fresca en Valencia',
+      product: p.id,
+      spend: 0,
+      cap: 10000 + i * 5000,
+      approved: i < 3,
+      paused: false,
+      copy: 'Descubre ' + p.name,
+    })),
     promos: [
       {
         id: 'PR1',
@@ -356,6 +355,21 @@ export function seed(now = Date.now()): State {
       const id = 'P-' + sequence++
       for (const a of actions) if (a.type === 'emitirFactura' || a.type === 'registrarPago') a.id = id
     }
+  // Dos cortes anteriores liquidan las comisiones en su propio periodo.
+  for (const days of [60, 30]) {
+    const at = today - days * day,
+      id = 'N-' + days
+    s.payrolls.push({
+      id,
+      period: new Date(Date.UTC(+dateKey(now).slice(0, 4), +dateKey(now).slice(5, 7) - 1 - days / 30, 1))
+        .toISOString()
+        .slice(0, 7),
+      people: people.map((p) => p.id),
+    })
+    s.approvals.push({ id, kind: 'Nómina', ref: id, title: 'Pago mensual', status: 'Pendiente' })
+    add(at, { type: 'aprobar', id })
+  }
+  history.sort((a, b) => a.at - b.at)
   const state = replay(s, history)
   state.now = now
   state.events.forEach((e, i) => (e.read = i >= 4))
@@ -364,25 +378,23 @@ export function seed(now = Date.now()): State {
     .slice(0, 6)
     .map((e, i) => ({ id: 'BC' + i, memo: e.memo, at: e.at, amount: e.amount }))
   state.tasks.unshift(
-    ...clients
-      .slice(0, 7)
-      .map((c, i) => ({
-        id: 'T' + i,
-        client: c.id,
-        owner: c.owner,
-        kind: (['Promesa', 'Reclamo', 'Cita'] as const)[i % 3],
-        title: [
-          'Apartar camisa talla M',
-          'Revisar cambio de talla',
-          'Prueba de vestido',
-          'Enviar opciones de color',
-          'Confirmar entrega',
-          'Retiro en tienda',
-          'Confirmar reserva',
-        ][i],
-        due: now + (i === 1 ? -1 : i * 4 + 1) * 3600000,
-        done: false,
-      })),
+    ...clients.slice(0, 7).map((c, i) => ({
+      id: 'T' + i,
+      client: c.id,
+      owner: c.owner,
+      kind: (['Promesa', 'Reclamo', 'Cita'] as const)[i % 3],
+      title: [
+        'Apartar camisa talla M',
+        'Revisar cambio de talla',
+        'Ajuste de vestido',
+        'Enviar opciones de color',
+        'Confirmar entrega',
+        'Retiro en tienda',
+        'Confirmar reserva',
+      ][i],
+      due: now + (i === 1 ? -1 : i * 4 + 1) * 3600000,
+      done: false,
+    })),
   )
   state.waitlist.push({ id: 'W1', client: 'C4', sku: sku(0, 2), notified: false })
   for (const [i, c] of clients.entries()) {
@@ -440,5 +452,6 @@ export function seed(now = Date.now()): State {
     { id: 'A2', title: 'Revisar historia de la colección', kind: 'Pieza', ref: 'B2', status: 'Pendiente' },
     { id: 'A3', title: 'Activar Estrena este viernes', kind: 'Anuncio', ref: 'AD3', status: 'Pendiente' },
   ]
+  collect(state)
   return state
 }

@@ -2,13 +2,25 @@
 <html lang="es-VE">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
     <meta name="theme-color" content="#1230e0" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Atarraya" />
     <link rel="icon" href="/marca/atarraya-icono-app.svg" />
     <title>Casa Lino · Atarraya</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div style="display: grid; place-items: center; height: 100dvh">
+        <img width="168" src="../marca/atarraya-horizontal-cobalto.svg" alt="Atarraya" />
+      </div>
+    </div>
     <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>

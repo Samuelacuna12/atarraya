@@ -27,7 +27,12 @@ export function restock(s: State, scope = s.scope) {
     const n = stock(s, p.id, scope),
       divisor = scope === 'Todas' ? 1 : 2
     const pending = sum(
-      s.purchases.filter((x) => !x.received && within(scope, x.branch)),
+      s.purchases.filter(
+        (x) =>
+          !x.received &&
+          within(scope, x.branch) &&
+          !s.approvals.some((a) => a.kind === 'Compra' && a.ref === x.id && a.status === 'Rechazada'),
+      ),
       (x) => sum(x.lines, (l) => (productOf(s, l.sku).id === p.id ? l.qty : 0)),
     )
     const qty = Math.ceil(p.target / divisor) - n - pending

@@ -7,7 +7,28 @@ const shapes: Record<string, string> = {
   Faldas: 'M32 14 Q50 17 68 14 L87 85 Q50 94 13 85Z',
   Chaquetas: 'M35 8 L20 15 L5 70 L20 76 L31 45 L28 89 L72 89 L69 45 L80 76 L95 70 L80 15 L65 8Z',
 }
-export function ProductArt({ p, size = 46 }: { p: Product; size?: number }) {
+export function ProductArt({
+  p,
+  variant = p.variants[0],
+  size = 46,
+}: {
+  p: Product
+  variant?: string
+  size?: number
+}) {
+  const palette: Record<string, string> = {
+    Azul: '#658db4',
+    Arena: '#d8b893',
+    Coral: '#d97e70',
+    Lavanda: '#9f92ce',
+    Verde: '#568c7d',
+    Índigo: '#344776',
+    Blanco: '#f7f7f5',
+    Negro: '#292c37',
+    Rojo: '#ba4845',
+    Rosa: '#e7a2ac',
+  }
+  const color = palette[variant?.split(' · ').at(-1) ?? ''] ?? p.color
   const id = useId().replace(/:/g, ''),
     shape =
       shapes[p.category] ??
@@ -30,14 +51,26 @@ export function ProductArt({ p, size = 46 }: { p: Product; size?: number }) {
           <path d="M0 0V4" stroke="white" opacity={p.id === 'L121' ? 1 : 0.22} />
         </pattern>
       </defs>
+      <path d={shape} transform="translate(1.7 2.8)" opacity=".07" fill="#17233c" />
       <g stroke="#162349" strokeOpacity=".18" strokeLinejoin="round">
-        <path d={shape} fill={p.color} />
+        <path d={shape} fill={color} />
         <path d={shape} fill={'url(#' + id + ')'} />
         <path d={shape} fill={'url(#' + id + 's)'} />
+        {['Camisas', 'Blusas', 'Franelas'].includes(p.category) && (
+          <>
+            <path
+              d="M19 16Q31 25 30 41L32 75L35 44L38 37M81 16Q69 25 70 41L68 75L65 44L62 37"
+              fill="#162349"
+              stroke="none"
+              opacity=".09"
+            />
+            <path d="M8 36L25 46M92 36L75 46M28 82Q50 87 72 82" fill="none" strokeDasharray="1 1" />
+          </>
+        )}
         {collar ? (
           <>
             <path d="M37 8Q50 3 63 8L50 25Z" fill="#354372" opacity=".6" />
-            <path d="M36 8L50 23L39 29L32 11ZM64 8L50 23L61 29L68 11Z" fill={p.color} />
+            <path d="M36 8L50 23L39 29L32 11ZM64 8L50 23L61 29L68 11Z" fill={color} />
             <path d="M48 22V88M52 22V88M56 35H68V45L62 48L56 45Z" fill="none" />
             {[31, 43, 55, 67, 79].map((y) => (
               <circle key={y} fill="white" cx="50" cy={y} r="1.6" />

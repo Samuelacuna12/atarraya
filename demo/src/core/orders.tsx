@@ -4,8 +4,10 @@ import { branches, methods } from './types'
 import type { Branch, Action, Order, Method, Line, DraftOrder } from './types'
 import { money, bolivars, byId, sum, cents } from './format'
 import { productOf, stock, due, invoice, variant, credit } from './selectors'
-import { useStore, dispatch, getState, go } from './store'
-import { Button, Field, Select, Modal, submit, str, IconButton, Badge } from './ui'
+import { useStore, dispatch, getState } from './store'
+import { Button, Field, Select, Modal, submit, str, IconButton } from './ui'
+import { go, replaceRoute } from './navigation'
+import { Steps } from './kit'
 import { ProductArt } from './product'
 
 export function SkuOptions() {
@@ -27,6 +29,7 @@ export function OrderForm({
   sku,
   stage = 'Pedido',
   charge = false,
+  routed = false,
   source,
   ad,
 }: {
@@ -36,6 +39,7 @@ export function OrderForm({
   sku?: string
   stage?: DraftOrder['stage']
   charge?: boolean
+  routed?: boolean
   source?: string
   ad?: string
 }) {
@@ -81,13 +85,11 @@ export function OrderForm({
     if (
       dispatch(
         actions,
-        charge
-          ? 'Pago registrado · Simulado'
-          : phase + (phase === 'Cotización' ? ' guardada · ' : ' guardado · ') + id,
+        charge ? 'Pago registrado' : phase + (phase === 'Cotización' ? ' guardada · ' : ' guardado · ') + id,
       )
     ) {
-      close()
-      go('ventas', 'pedidos', order?.id ?? getState().orders[0].id)
+      if (!routed) close()
+      ;(routed ? replaceRoute : go)('ventas', 'pedidos', order?.id ?? getState().orders[0].id)
     }
   }
   return (
@@ -95,126 +97,138 @@ export function OrderForm({
       title={charge ? 'Crear y cobrar' : order ? 'Editar ' + order.id : 'Nueva venta'}
       close={close}
       wide
+      routed={routed}
     >
       <form onSubmit={submit(save)}>
-        <div className="grid2">
-          <Select label="Cliente" value={client} onChange={(e) => setClient(e.target.value)}>
-            {s.clients.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.name}
-              </option>
-            ))}
-          </Select>
-          <Select label="Sucursal" value={branch} onChange={(e) => setBranch(e.target.value as Branch)}>
-            {branches.map((b) => (
-              <option key={b}>{b}</option>
-            ))}
-          </Select>
-          <Select label="Responsable" name="seller" defaultValue={order?.seller ?? c.owner} key={client}>
-            {s.people.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.name}
-              </option>
-            ))}
-          </Select>
-          {!charge && (
-            <Select label="Etapa" value={phase} onChange={(e) => setPhase(e.target.value as Order['stage'])}>
-              {['Contacto', 'Cotización', 'Pedido'].map((b) => (
+        <Steps phoneOnly labels={['Cliente y tienda', 'Productos', charge ? 'Cobro' : 'Confirmación']}>
+          <div className="grid2">
+            <Select label="Cliente" value={client} onChange={(e) => setClient(e.target.value)}>
+              {s.clients.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+            </Select>
+            <Select label="Sucursal" value={branch} onChange={(e) => setBranch(e.target.value as Branch)}>
+              {branches.map((b) => (
                 <option key={b}>{b}</option>
               ))}
             </Select>
-          )}
-        </div>
-        {lines.map((l, i) => {
-          const prod = productOf(s, l.sku),
-            n = stock(s, l.sku, branch)
-          return (
-            <div key={i} className="inset stack">
-              <div className="row">
-                <ProductArt p={prod} />
-                <div className="grow">
-                  <Select
-                    aria-label={'Producto ' + (i + 1)}
-                    value={l.sku}
-                    onChange={(e) => update(i, { sku: e.target.value })}
-                  >
-                    <SkuOptions />
-                  </Select>
-                </div>
-                <input
-                  className="qty"
-                  aria-label={'Unidades ' + (i + 1)}
-                  required
-                  type="number"
-                  min={1}
-                  value={l.qty || ''}
-                  onChange={(e) => update(i, { qty: +e.target.value })}
-                />
-                {lines.length > 1 && (
-                  <IconButton
-                    label="Quitar producto"
-                    onClick={() => setLines(lines.filter((_, j) => j !== i))}
-                  >
-                    <Trash2 />
-                  </IconButton>
-                )}
-              </div>
-              <div className="spread">
-                <small>
-                  {prod.name} · {variant(l.sku)} · {n} disponibles
-                </small>
-                <strong>{money(prod.price * l.qty)}</strong>
-              </div>
-            </div>
-          )
-        })}
-        <Button
-          onClick={() =>
-            setLines([...lines, { sku: s.products[0].id + ':' + s.products[0].variants[0], qty: 1 }])
-          }
-        >
-          <Plus />
-          Agregar producto
-        </Button>
-        <div className="grid2">
-          <Field
-            label="Descuento (%)"
-            type="number"
-            min={0}
-            max={s.role === 'Dueño' ? 99 : s.agent.limit}
-            value={discount}
-            onChange={(e) => setDiscount(+e.target.value)}
-          />
-          <Select name="ad" label="Anuncio de origen" defaultValue={ad ?? order?.ad}>
-            <option value="">Sin anuncio</option>
-            {s.ads
-              .filter((a) => lines.some((l) => productOf(s, l.sku).id === a.product))
-              .map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
+            <Select label="Responsable" name="seller" defaultValue={order?.seller ?? c.owner} key={client}>
+              {s.people.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
                 </option>
               ))}
-          </Select>
-        </div>
-        <Field label="Nota del pedido" name="note" defaultValue={order?.note} />
-        {charge && (
-          <div className="grid2">
-            <Select label="Método de pago" name="method">
-              {methods.map((m) => (
-                <option key={m}>{m}</option>
-              ))}
             </Select>
-            <Field label="Referencia" name="ref" />
+            {!charge && (
+              <Select
+                label="Etapa"
+                value={phase}
+                onChange={(e) => setPhase(e.target.value as Order['stage'])}
+              >
+                {['Contacto', 'Cotización', 'Pedido'].map((b) => (
+                  <option key={b}>{b}</option>
+                ))}
+              </Select>
+            )}
           </div>
-        )}
-        <div className="spread">
-          <h3>
-            {money(amount)} · {bolivars(amount, s.settings.rate)}
-          </h3>
-          <Button type="submit" tone="primary">
-            {charge ? 'Confirmar cobro simulado' : order ? 'Guardar cambios' : 'Crear ' + phase.toLowerCase()}
-          </Button>
-        </div>
+          <>
+            {lines.map((l, i) => {
+              const prod = productOf(s, l.sku),
+                n = stock(s, l.sku, branch)
+              return (
+                <div key={i} className="inset stack">
+                  <div className="row">
+                    <ProductArt p={prod} variant={l.sku} />
+                    <div className="grow">
+                      <Select
+                        aria-label={'Producto ' + (i + 1)}
+                        value={l.sku}
+                        onChange={(e) => update(i, { sku: e.target.value })}
+                      >
+                        <SkuOptions />
+                      </Select>
+                    </div>
+                    <input
+                      className="qty"
+                      inputMode="numeric"
+                      aria-label={'Unidades ' + (i + 1)}
+                      required
+                      type="number"
+                      min={1}
+                      value={l.qty || ''}
+                      onChange={(e) => update(i, { qty: +e.target.value })}
+                    />
+                    {lines.length > 1 && (
+                      <IconButton
+                        label="Quitar producto"
+                        onClick={() => setLines(lines.filter((_, j) => j !== i))}
+                      >
+                        <Trash2 />
+                      </IconButton>
+                    )}
+                  </div>
+                  <div className="spread">
+                    <small>
+                      {prod.name} · {variant(l.sku)} · {n} disponibles
+                    </small>
+                    <strong>{money(prod.price * l.qty)}</strong>
+                  </div>
+                </div>
+              )
+            })}
+            <Button
+              onClick={() =>
+                setLines([...lines, { sku: s.products[0].id + ':' + s.products[0].variants[0], qty: 1 }])
+              }
+            >
+              <Plus />
+              Agregar producto
+            </Button>
+          </>
+          <>
+            <div className="grid2">
+              <Field
+                label="Descuento (%)"
+                type="number"
+                min={0}
+                max={s.role === 'Dueño' ? 99 : s.agent.limit}
+                value={discount}
+                onChange={(e) => setDiscount(+e.target.value)}
+              />
+              <Select name="ad" label="Anuncio de origen" defaultValue={ad ?? order?.ad}>
+                <option value="">Sin anuncio</option>
+                {s.ads
+                  .filter((a) => lines.some((l) => productOf(s, l.sku).id === a.product))
+                  .map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+              </Select>
+            </div>
+            <Field label="Nota del pedido" name="note" defaultValue={order?.note} />
+            {charge && (
+              <div className="grid2">
+                <Select label="Método de pago" name="method">
+                  {methods.map((m) => (
+                    <option key={m}>{m}</option>
+                  ))}
+                </Select>
+                <Field label="Referencia" name="ref" />
+              </div>
+            )}
+            <div className="spread">
+              <h3>
+                {money(amount)} · {bolivars(amount, s.settings.rate)}
+              </h3>
+              <Button type="submit" tone="primary">
+                {charge ? 'Confirmar cobro' : order ? 'Guardar cambios' : 'Crear ' + phase.toLowerCase()}
+              </Button>
+            </div>
+          </>
+        </Steps>
       </form>
     </Modal>
   )
@@ -230,7 +244,6 @@ export function PayForm({ o, close }: { o: Order; close: () => void }) {
   const left = balance - sum(values, (x) => x.amount)
   return (
     <Modal title={'Cobrar ' + o.id} close={close}>
-      <Badge>Simulado</Badge>
       <h3>
         {money(balance)} · {bolivars(balance, s.settings.rate)}
       </h3>
@@ -240,8 +253,7 @@ export function PayForm({ o, close }: { o: Order; close: () => void }) {
       </p>
       <form
         onSubmit={submit(() => {
-          if (dispatch({ type: 'registrarPago', id: o.id, parts: values }, 'Pago registrado · Simulado'))
-            close()
+          if (dispatch({ type: 'registrarPago', id: o.id, parts: values }, 'Pago registrado')) close()
         })}
       >
         {parts.map((x, i) => {
@@ -301,7 +313,7 @@ export function PayForm({ o, close }: { o: Order; close: () => void }) {
           {money(Math.abs(left))}
         </strong>
         <Button tone="primary" type="submit">
-          Confirmar pago simulado
+          Confirmar pago
         </Button>
       </form>
     </Modal>

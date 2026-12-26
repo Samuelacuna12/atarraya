@@ -1,5 +1,7 @@
+import { allowed } from './permissions'
+import { collect, visibleAlerts } from './alerts'
 import { accounts, branches, methods, skills } from './types'
-import type { State, Action, Order, ModuleId, Branch, Entry, Approval, Message, Role, Line } from './types'
+import type { State, Action, Order, ModuleId, Branch, Entry, Approval, Message, Line } from './types'
 import { sum, byId, day, dateKey, money } from './format'
 import {
   stock,
@@ -41,47 +43,6 @@ const moduleFor = {
   reviews: 'google',
   payrolls: 'equipo',
 } as const
-export const access: Record<Role, ModuleId[]> = {
-  Dueño: [...new Set<ModuleId>([...Object.values(moduleFor), 'ventas', 'facturacion', 'contable'])],
-  Contador: ['ventas', 'facturacion', 'inventario', 'contable', 'equipo'],
-  Vendedor: ['crm', 'ventas', 'inventario', 'captacion', 'paginas'],
-}
-export function allowed(role: Role, a: Action) {
-  if (role === 'Dueño' || a.type === 'vista' || a.type === 'leer') return true
-  if (a.type === 'extra') return access[role].includes(a.module)
-  if (a.type === 'guardar')
-    return role === 'Contador'
-      ? ['tasks', 'payrolls'].includes(a.collection)
-      : ['tasks', 'clients', 'magnets', 'pages'].includes(a.collection)
-  if (role === 'Contador')
-    return [
-      'emitirFactura',
-      'registrarPago',
-      'notaFiscal',
-      'registrarAsiento',
-      'conciliar',
-      'cerrarMes',
-      'crearTarea',
-      'solicitar',
-    ].includes(a.type)
-  return [
-    'crearPedido',
-    'repetirPedido',
-    'editarPedido',
-    'etapa',
-    'abrirChat',
-    'registrarPago',
-    'seguimiento',
-    'mensaje',
-    'consentimiento',
-    'espera',
-    'avisarEspera',
-    'crearTarea',
-    'responderIman',
-    'visita',
-    'comprarPagina',
-  ].includes(a.type)
-}
 function event(s: State, module: ModuleId, title: string, ref?: string, branch?: Branch) {
   s.events.unshift({ id: key(s, 'E'), at: s.now, module, title, ref, branch, read: false })
 }
@@ -144,6 +105,7 @@ function message(s: State, m: Omit<Message, 'at' | 'id'>) {
   check(value(m.text), 'Escribe un mensaje.')
   if (m.kind === 'Respuesta') check(c.consent, 'El cliente retiró el permiso de contacto.')
   if (m.kind !== 'Nota') c.unread = ['Cliente', 'Comprobante'].includes(m.kind)
+  if (c.unread) c.archived = false
   s.messages.unshift({ ...m, id: key(s, 'M'), at: s.now })
   event(s, 'crm', c.name + ' · ' + m.kind, c.id, c.branch)
 }
@@ -180,6 +142,7 @@ function request(s: State, kind: Approval['kind'], ref: string, title: string) {
     value(title) && !s.approvals.some((x) => x.kind === kind && x.ref === ref && x.status === 'Pendiente'),
     'Revisa el título o la solicitud pendiente.',
   )
+  if (kind === 'Compra') check(!byId(s.purchases, ref).received, 'La compra ya llegó.')
   if (kind === 'Nómina') check(!byId(s.payrolls, ref).paidAt, 'El periodo ya se pagó.')
   if (kind === 'Anuncio') byId(s.ads, ref)
   if (kind === 'Reseña') byId(s.reviews, ref)
@@ -271,6 +234,9 @@ function reverse(s: State, o: Order) {
 function approve(s: State, a: Approval) {
   const id = a.ref
   switch (a.kind) {
+    case 'Compra':
+      check(!byId(s.purchases, id).received, 'La compra ya llegó.')
+      break
     case 'Nómina': {
       const p = byId(s.payrolls, id)
       check(!p.paidAt && p.people.length, 'Revisa el periodo y las personas incluidas.')
@@ -356,6 +322,7 @@ function approve(s: State, a: Approval) {
     s,
     (
       {
+        Compra: 'inventario',
         Nómina: 'equipo',
         Pieza: 'imagenes',
         Anuncio: 'anuncios',
@@ -505,6 +472,27 @@ function save(s: State, a: Extract<Action, { type: 'guardar' }>) {
 function apply(s: State, a: Action) {
   check(allowed(s.role, a), 'Esta acción requiere otra vista.')
   switch (a.type) {
+    case 'reloj':
+      break
+    case 'preferencias': {
+      const prefs = { ...s.preferences[s.role], ...a.value }
+      check(
+        [prefs.restStart, prefs.restEnd].every((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)),
+        'Revisa el horario.',
+      )
+      s.preferences[s.role] = prefs
+      break
+    }
+    case 'leerAviso':
+      for (const n of visibleAlerts(s))
+        if ((a.id === '*' || n.id === a.id) && !n.read.includes(s.role)) n.read.push(s.role)
+      break
+    case 'archivar': {
+      const c = byId(s.clients, a.id)
+      c.archived = a.archived
+      if (a.archived) c.unread = false
+      break
+    }
     case 'vista':
       if (a.role) s.role = a.role
       if (a.scope) s.scope = a.scope
@@ -757,6 +745,7 @@ function apply(s: State, a: Action) {
       })
       const id = key(s, 'OC')
       s.purchases.unshift({ id, lines, supplier: a.supplier, at: s.now, branch: a.branch })
+      if (a.approval) request(s, 'Compra', id, 'Comprar a ' + a.supplier)
       event(s, 'inventario', 'Compra solicitada a ' + a.supplier, id, a.branch)
       break
     }
@@ -765,6 +754,8 @@ function apply(s: State, a: Action) {
       const p = byId(s.purchases, a.id),
         amount = sum(p.lines, (l) => l.cost * l.qty)
       if (a.type === 'recibirCompra') {
+        const approval = s.approvals.find((x) => x.kind === 'Compra' && x.ref === p.id)
+        check(!approval || approval.status === 'Aprobada', 'La compra requiere aprobación.')
         check(!p.received, 'Esta compra ya se recibió.')
         for (const l of p.lines)
           move(s, l, p.branch, 'Compra', p.id, s.settings.lots ? p.id : undefined, l.cost)
@@ -975,6 +966,7 @@ export function run(state: State, actions: Action | Action[], now = state.now) {
   const s = structuredClone(state)
   s.now = now
   for (const a of structuredClone(Array.isArray(actions) ? actions : [actions])) apply(s, a)
+  collect(s, state)
   return s
 }
 

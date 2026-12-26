@@ -141,8 +141,7 @@ small {
 .tabs,
 .bottom a,
 .bottom button,
-.notice,
-.trial {
+.notice {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -687,8 +686,7 @@ kbd {
   margin-left: auto;
 }
 .dot,
-.live,
-.trial i {
+.live {
   background: var(--blue);
   width: 8px;
   height: 8px;
@@ -711,26 +709,6 @@ kbd {
   height: 35px;
   background: #e5eaff;
   color: var(--blue);
-}
-.trial {
-  position: fixed;
-  bottom: 0;
-  right: 18px;
-  font-size: 0.78rem;
-  line-height: 1.2;
-  padding: 6px 11px;
-  z-index: 3;
-  background: #fff;
-  color: var(--muted);
-  border: 1px solid var(--line);
-  border-radius: 10px 10px 0 0;
-  gap: 7px;
-}
-.trial i {
-  background: var(--lime);
-  box-shadow: 0 0 0 1px #7d9e1d;
-  width: 6px;
-  height: 6px;
 }
 .bottom {
   display: none;
@@ -1096,9 +1074,6 @@ main {
     color: var(--blue);
     font-weight: 770;
   }
-  .trial {
-    bottom: calc(58px + env(safe-area-inset-bottom));
-  }
   main {
     padding-bottom: 110px;
   }
@@ -1162,15 +1137,6 @@ main {
   .profile .avatar {
     width: 31px;
     height: 31px;
-  }
-  .trial {
-    font-size: 0.72rem;
-    right: 0;
-    left: 0;
-    justify-content: center;
-    border-radius: 0;
-    border: 0;
-    padding: 4px;
   }
   .bottom button,
   .bottom a {
@@ -1329,30 +1295,11 @@ main {
   right: 3%;
 }
 @media (min-width: 1101px) {
-  .trial {
-    right: auto;
-    left: 0;
-    bottom: 0;
-    width: var(--rail);
-    font-size: 0.74rem;
-    justify-content: center;
-    z-index: 7;
-    border-radius: 0;
-    border-width: 0 1px 0 0;
-  }
   .rail {
     padding-bottom: 27px;
   }
 }
 @media (min-width: 721px) and (max-width: 1100px) {
-  .trial {
-    left: 0;
-    right: 0;
-    justify-content: center;
-    border-radius: 0;
-    padding: 4px;
-    border: none;
-  }
   .topbar:before {
     content: '';
     background: url('/marca/atarraya-simbolo-cobalto.svg') center/contain no-repeat;

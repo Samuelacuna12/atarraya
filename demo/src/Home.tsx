@@ -36,6 +36,7 @@ import {
   day,
   short,
   number,
+  useRemember,
   money,
   sum,
   profit,
@@ -109,7 +110,7 @@ export function Events({ all = false, close }: { all?: boolean; close?: () => vo
 }
 function Trend() {
   const s = useStore(),
-    [period, set] = useState(7),
+    [period, set] = useRemember('periodo', 7),
     [point, focus] = useState<number>()
   const count = period === 30 ? 10 : 7,
     days = period / count
@@ -167,8 +168,7 @@ function Trend() {
         <strong>{money(net)}</strong>
         {before > 0 && (
           <span className="delta">
-            {net >= before ? '↗' : '↘'} {number(Math.abs(Math.round(((net - before) / before) * 1000) / 10))}{' '}
-            %
+            {net >= before ? '↗' : '↘'} {number(Math.abs(Math.round(((net - before) / before) * 100)))} %
           </span>
         )}
         <span>vs. periodo anterior</span>
@@ -325,7 +325,7 @@ function Tour({ close }: { close: () => void }) {
         {step === 6 ? (
           <img src="../img/marino-celebra.webp" width="120" alt="" />
         ) : (
-          <ProductArt p={p} size={110} />
+          <ProductArt p={p} variant={sku} size={110} />
         )}
         <h2>{title}</h2>
         <p>
@@ -342,11 +342,11 @@ function Tour({ close }: { close: () => void }) {
               '.'
             : details[step]}
         </p>
-        <Badge>Simulado · {money(o ? total(s, o) : p.price)}</Badge>
+        <Badge>{money(o ? total(s, o) : p.price)}</Badge>
       </div>
       <small>
         {step < 3
-          ? 'El pedido y el pago quedarán guardados en el ejemplo.'
+          ? 'El pedido y el pago quedarán guardados en Casa Lino.'
           : 'Puedes anular esta venta desde el pedido.'}
       </small>
       <Button tone="primary" onClick={next}>
@@ -354,7 +354,7 @@ function Tour({ close }: { close: () => void }) {
           [
             'Registrar contacto',
             'Crear pedido',
-            'Confirmar pago simulado',
+            'Confirmar pago',
             'Ver existencia',
             'Ver las cuentas',
             'Ver recompra',
@@ -380,7 +380,7 @@ function tourDetails(s: State, o: Order, previous: number) {
       '. ' +
       (o.ad ? 'Origen · ' + byId(s.ads, o.ad).name : 'Venta directa'),
     o.id + ' está listo. Cobra en efectivo para activar los demás módulos.',
-    f?.id + ' · ' + f?.rate + ' Bs/$. Ejemplo, sin validez fiscal.',
+    f?.id + ' · ' + f?.rate + ' Bs/$.',
     variant(o.lines[0].sku) +
       ' pasó de ' +
       previous +
@@ -402,6 +402,7 @@ export default function Home({ open }: Open) {
   const s = useStore(),
     owner = s.role === 'Dueño',
     seller = s.role === 'Vendedor',
+    [activity, showActivity] = useState(false),
     [tour, setTour] = useState(false)
   const stockList = restock(s),
     need = sum(stockList, (x) => x.total)
@@ -520,7 +521,7 @@ export default function Home({ open }: Open) {
                       ? money(payrollTotal(s, pay)) + ' · ' + pay.people.length + ' personas'
                       : a.kind + ' · Por aprobar'
                   }
-                  onClick={() => open('aprobar')}
+                  href={'#aprobar/' + a.id}
                 />
               ))}
           {!owner && (
@@ -537,7 +538,7 @@ export default function Home({ open }: Open) {
           )}
           {s.role !== 'Contador' && tasks[0] && (
             <Row
-              href="#crm/agenda"
+              href={'#crm/agenda/' + tasks[0].id}
               icon={
                 <span className="tile rose">
                   <CalendarClock />
@@ -562,7 +563,12 @@ export default function Home({ open }: Open) {
               </span>
             }
           >
-            <Button tone="ghost" onClick={() => open('avisos')}>
+            {activity && (
+              <Modal title="Actividad reciente" side close={() => showActivity(false)}>
+                <Events all close={() => showActivity(false)} />
+              </Modal>
+            )}
+            <Button tone="ghost" onClick={() => showActivity(true)}>
               Ver todo <ArrowUpRight />
             </Button>
           </Heading>

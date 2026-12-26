@@ -1,3 +1,4 @@
+import { findRecords, answer, approvalInfo } from './core'
 import { useState } from 'react'
 import { Check, ArrowRight, Settings, LogOut, Search } from 'lucide-react'
 import {
@@ -9,7 +10,6 @@ import {
   Select,
   Field,
   Row,
-  Badge,
   Empty,
   Confirm,
   submit,
@@ -19,57 +19,35 @@ import {
   Heading,
   ProductArt,
   byId,
-  stock,
   profit,
   cash,
-  receivable,
-  restock,
   stamps,
   short,
-  normalize,
-  matches,
   money,
-  number,
-  sum,
   bolivars,
-  day,
-  dateKey,
-  total,
   library,
   scoped,
   adStatus,
   adProfit,
   pageStatus,
   payrollTotal,
-  access,
   branches,
   go,
 } from './core'
-import type { State, Approval, ModuleId, Role, Scope, Settings as Config } from './core'
+import type { ModuleId, Role, Scope, Settings as Config } from './core'
 import { directory } from './modules'
-import { Events } from './Home'
+import { AIPrice, SwipeActions, useRoute } from './core'
+import { Alerts, Preferences } from './Alerts'
 export type Panel =
-  | ModuleId
-  | 'buscar'
-  | 'avisos'
-  | 'aprobar'
-  | 'asistente'
-  | 'ajustes'
-  | 'cuenta'
-  | 'tasa'
-  | 'tiendas'
-  | 'menú'
+  ModuleId | 'buscar' | 'avisos' | 'aprobar' | 'asistente' | 'ajustes' | 'cuenta' | 'tasa' | 'tiendas'
+
 export function Overview({ id, open }: { id: ModuleId; open: (p: Panel) => void }) {
   const s = useStore()
   return (
     <>
-      <Header title={directory[id][0]} subtitle="Casa Lino · Datos conectados al resumen" />
+      <Header title={directory[id][0]} subtitle="Casa Lino" />
       <Card>
-        <Heading
-          title={id === 'facturacion' ? 'Facturas · Ejemplo, sin validez fiscal' : 'Actividad de la empresa'}
-        >
-          <Badge>Simulado</Badge>
-        </Heading>
+        <Heading title={id === 'facturacion' ? 'Facturas' : 'Actividad de la empresa'}></Heading>
         <Records id={id} open={open} />
       </Card>
       {(id === 'paginas' || id === 'anuncios' || id === 'marketing') && (
@@ -94,7 +72,8 @@ export function Overview({ id, open }: { id: ModuleId; open: (p: Panel) => void 
   )
 }
 function Records({ id, open }: { id: ModuleId; open: (p: Panel) => void }) {
-  const s = useStore()
+  const s = useStore(),
+    [, , ref] = useRoute()
   switch (id) {
     case 'contable':
       return (
@@ -115,16 +94,18 @@ function Records({ id, open }: { id: ModuleId; open: (p: Panel) => void }) {
         </>
       )
     case 'anuncios':
-      return s.ads.map((a) => (
-        <Row
-          key={a.id}
-          title={a.name}
-          description={a.network + ' · ' + adStatus(s, a) + ' · Ganancia ' + money(adProfit(s, a.id))}
-          href={'#inventario/productos/' + a.product}
-        >
-          Tope {money(a.cap)}
-        </Row>
-      ))
+      return s.ads
+        .filter((a) => !ref || a.id === ref)
+        .map((a) => (
+          <Row
+            key={a.id}
+            title={a.name}
+            description={a.network + ' · ' + adStatus(s, a) + ' · Ganancia ' + money(adProfit(s, a.id))}
+            href={'#inventario/productos/' + a.product}
+          >
+            Tope {money(a.cap)}
+          </Row>
+        ))
     case 'facturacion':
       return scoped(s, s.orders)
         .filter((o) => s.invoices.some((f) => f.order === o.id))
@@ -144,12 +125,14 @@ function Records({ id, open }: { id: ModuleId; open: (p: Panel) => void }) {
     case 'marketing':
       return (
         <>
-          {s.promos.map((p) => (
-            <Row key={p.id} title={p.name} description={p.text}>
-              {short(p.due)}
-            </Row>
-          ))}
+          {!ref &&
+            s.promos.map((p) => (
+              <Row key={p.id} title={p.name} description={p.text}>
+                {short(p.due)}
+              </Row>
+            ))}
           {s.reminders
+            .filter((r) => !ref || r.order === ref)
             .slice()
             .reverse()
             .slice(0, 25)
@@ -209,54 +192,52 @@ function Records({ id, open }: { id: ModuleId; open: (p: Panel) => void }) {
       return (
         <>
           <Row title={s.google.name} description={s.google.address + ' · ' + s.google.hours} />
-          {s.reviews.map((r) => (
-            <Row key={r.id} title={r.author + ' · ' + r.stars + '/5'} description={r.text} />
-          ))}
+          {s.reviews
+            .filter((r) => !ref || r.id === ref)
+            .map((r) => (
+              <Row key={r.id} title={r.author + ' · ' + r.stars + '/5'} description={r.text} />
+            ))}
         </>
       )
     case 'equipo':
       return (
         <>
-          <p>Nómina · Valores de ejemplo</p>
-          {s.payrolls.map((x) => (
-            <Row
-              key={x.id}
-              title={x.period + ' · ' + (x.paidAt ? 'Pagada' : 'Pendiente')}
-              description={money(payrollTotal(s, x))}
-              onClick={!x.paidAt && s.role === 'Dueño' ? () => open('aprobar') : undefined}
-            />
-          ))}
-          {scoped(s, s.people).map((p) => (
-            <Row key={p.id} title={p.name} description={p.job + ' · ' + p.shift}>
-              {money(p.salary)}
-            </Row>
-          ))}
+          {!ref &&
+            s.tasks
+              .filter((t) => !t.client && !t.done)
+              .map((t) => (
+                <Row
+                  key={t.id}
+                  title={t.title}
+                  description={short(t.due) + ' · ' + byId(s.people, t.owner).name}
+                />
+              ))}
+          {!ref && <p>Nómina</p>}
+          {!ref &&
+            s.payrolls.map((x) => (
+              <Row
+                key={x.id}
+                title={x.period + ' · ' + (x.paidAt ? 'Pagada' : 'Pendiente')}
+                description={money(payrollTotal(s, x))}
+                onClick={!x.paidAt && s.role === 'Dueño' ? () => open('aprobar') : undefined}
+              />
+            ))}
+          {scoped(s, s.people)
+            .filter((x) => !ref || x.id === ref)
+            .map((p) => (
+              <Row key={p.id} title={p.name} description={p.job + ' · ' + p.shift}>
+                {money(p.salary)}
+              </Row>
+            ))}
         </>
       )
   }
   return null
 }
-function find(s: State, q: string) {
-  const ids = access[s.role]
-  const catalog = ids.map((k) => [directory[k][0], k, 'Módulo'])
-  const items = [
-    ...catalog,
-    ...s.products.map((p) => [p.name, 'inventario/productos/' + p.id, p.id + ' · ' + money(p.price)]),
-    ...(ids.includes('crm')
-      ? scoped(s, s.clients).map((c) => [c.name, 'crm/bandeja/' + c.id, c.phone + ' · ' + c.instagram])
-      : []),
-    ...scoped(s, s.orders).map((o) => [
-      o.id + ' · ' + byId(s.clients, o.client).name,
-      'ventas/pedidos/' + o.id,
-      o.stage + ' · ' + (s.invoices.find((f) => f.order === o.id)?.id ?? ''),
-    ]),
-  ]
-  return items.filter((x) => matches(q, x[0], x[2])).slice(0, 25)
-}
 function SearchBox({ close }: { close: () => void }) {
   const s = useStore(),
     [q, set] = useState(''),
-    results = find(s, q)
+    results = findRecords(s, q, (k) => directory[k][0])
   return (
     <>
       <form
@@ -292,93 +273,6 @@ function SearchBox({ close }: { close: () => void }) {
     </>
   )
 }
-function answer(s: State, text: string) {
-  const q = normalize(text),
-    seller = s.role === 'Vendedor'
-  if (/hoy/.test(q) && /venta|vendi|vendimos/.test(q)) {
-    const orders = scoped(s, s.orders).filter(
-      (o) => o.stage === 'Pagado' && dateKey(o.paidAt!) === dateKey(s.now),
-    )
-    return [
-      'Hoy se pagaron ' + orders.length + ' pedidos por ' + money(sum(orders, (o) => total(s, o))) + '.',
-      'ventas/hoy',
-    ]
-  }
-  if (!seller && /ganancia|gane|ganamos|mas vendido/.test(q) && !/(mes|ayer|anuncio|ano|anterior)/.test(q)) {
-    const period = q.includes('hoy') ? 1 : 7,
-      first = dateKey(s.now - (period - 1) * day)
-    const lines = scoped(s, s.orders)
-      .filter((o) => o.stage === 'Pagado' && dateKey(o.paidAt!) >= first)
-      .flatMap((o) => o.lines)
-    const best = s.products
-      .map((p) => ({ p, n: sum(lines, (l) => (l.sku.startsWith(p.id + ':') ? l.qty : 0)) }))
-      .sort((a, b) => b.n - a.n)[0]
-    return [
-      'La ganancia de ' +
-        (period === 1 ? 'hoy' : 'los últimos siete días') +
-        ' es ' +
-        money(profit(s, period)) +
-        '. ' +
-        (best.n ? 'El producto más vendido fue ' + best.p.name + ' con ' + best.n + ' unidades.' : ''),
-      'contable',
-    ]
-  }
-  if (!seller && q.includes('nomina')) {
-    const pay = s.payrolls.find((p) => !p.paidAt)
-    return [
-      pay
-        ? 'La nómina pendiente de toda la empresa suma ' +
-          money(payrollTotal(s, pay)) +
-          '. Valores de ejemplo.'
-        : 'La nómina está al día.',
-      'equipo',
-    ]
-  }
-  if (!seller && q.includes('caja')) return ['El saldo en caja es ' + money(cash(s)) + '.', 'contable']
-  if (/por cobrar|me deben/.test(q))
-    return ['Queda por cobrar ' + money(receivable(s)) + '.', 'ventas/pendientes']
-  if (/reponer|reposicion/.test(q)) {
-    const list = restock(s)
-    return [
-      list.length
-        ? 'Repondría ' +
-          list.map((x) => x.p.name + ' (' + x.qty + ')').join(', ') +
-          '.' +
-          (seller
-            ? ''
-            : ' Costo total de ' +
-              money(sum(list, (x) => x.total)) +
-              '. ' +
-              (cash(s) >= sum(list, (x) => x.total) ? 'La caja alcanza.' : 'Falta dinero en caja.'))
-        : 'No hay faltantes.',
-      seller ? 'inventario/productos' : 'inventario/comprador',
-    ]
-  }
-  const p = s.products.find((p) => q.includes(normalize(p.name)))
-  if (p) {
-    const size = q.match(/\b(xl|l|s|m)\b/)?.[0]?.toUpperCase()
-    const n = sum(
-      p.variants.filter((v) => !size || v.split(' ')[0] === size),
-      (v) => stock(s, p.id + ':' + v, s.scope),
-    )
-    return [
-      p.name +
-        ' cuesta ' +
-        money(p.price) +
-        ' (' +
-        bolivars(p.price, s.settings.rate) +
-        '). Quedan ' +
-        n +
-        ' unidades' +
-        (size ? ' en ' + size : '') +
-        '.',
-      'inventario/productos/' + p.id,
-    ]
-  }
-  if (/tasa|dolar/.test(q))
-    return ['La tasa del ejemplo es ' + number(s.settings.rate) + ' Bs/$.', 'inventario']
-  return ['No tengo ese dato. Puedo consultar existencias, precios, reposición y cobros pendientes.', '']
-}
 function Assistant({ close }: { close: () => void }) {
   const s = useStore(),
     [messages, set] = useState<string[]>([]),
@@ -397,7 +291,7 @@ function Assistant({ close }: { close: () => void }) {
         </span>
         <img src="../img/marino-chat.webp" alt="" />
       </div>
-      <Badge>Asistente simulado</Badge>
+      <AIPrice />
       <form className="row" onSubmit={submit(() => ask(q))}>
         <input
           className="grow"
@@ -442,65 +336,37 @@ function Assistant({ close }: { close: () => void }) {
     </>
   )
 }
-function approvalInfo(s: State, a: Approval) {
-  switch (a.kind) {
-    case 'Nómina': {
-      const p = byId(s.payrolls, a.ref)
-      return (
-        p.period +
-        ' · ' +
-        p.people.length +
-        ' personas · ' +
-        money(payrollTotal(s, p)) +
-        ' de caja · Valores de ejemplo'
-      )
-    }
-    case 'Anuncio': {
-      const ad = byId(s.ads, a.ref)
-      return ad.network + ' · ' + ad.copy + ' · Tope ' + money(ad.cap)
-    }
-    case 'Pieza': {
-      const p = byId(s.assets, a.ref)
-      return p.name + ' · ' + p.copy
-    }
-    case 'Reseña':
-      return byId(s.reviews, a.ref).reply
-    case 'Promoción':
-      return byId(s.promos, a.ref).text
-    default:
-      return a.ref + ' · ' + byId(s.clients, byId(s.orders, a.ref).client).name
-  }
-}
-function Decisions() {
+export function Decisions({ selected }: { selected?: string }) {
   const s = useStore(),
-    pending = s.approvals.filter((a) => a.status === 'Pendiente')
+    pending = s.approvals
+      .filter((a) => a.status === 'Pendiente')
+      .sort((a, b) => Number(b.id === selected) - Number(a.id === selected))
   return (
     <>
-      <small>Simulado · Cada decisión modifica el ejemplo.</small>
       {pending.map((a) => (
-        <div key={a.id} className="stack inset">
-          <h3>{a.title}</h3>
-          <p>{approvalInfo(s, a)}</p>
-          <div className="row">
-            <Button
-              tone="primary"
-              onClick={() => dispatch({ type: 'aprobar', id: a.id }, 'Aprobación registrada')}
-            >
-              <Check />
-              Aprobar
-            </Button>
-            <Confirm
-              label="Rechazar"
-              action={() => dispatch({ type: 'rechazar', id: a.id }, 'Solicitud rechazada')}
-            >
-              Se retirará la solicitud de la lista pendiente.
-            </Confirm>
+        <SwipeActions
+          key={a.id}
+          label="Aprobar"
+          onAction={() => dispatch({ type: 'aprobar', id: a.id }, 'Aprobación registrada')}
+        >
+          <div className={'stack inset decision ' + (a.id === selected ? 'chosen' : '')}>
+            <h3>{a.title}</h3>
+            <p>{approvalInfo(s, a)}</p>
+            <div className="row">
+              <Confirm
+                label="Rechazar"
+                action={() => dispatch({ type: 'rechazar', id: a.id }, 'Solicitud rechazada')}
+              >
+                Se retirará la solicitud de la lista pendiente.
+              </Confirm>
+            </div>
           </div>
-        </div>
+        </SwipeActions>
       ))}
       {!pending.length && <Empty title="Estás al día">Ya revisaste todas las solicitudes.</Empty>}
       {s.approvals
         .filter((a) => a.status !== 'Pendiente')
+        .sort((a, b) => Number(b.id === selected) - Number(a.id === selected))
         .map((a) => (
           <Row key={a.id} title={a.title} description={a.status} />
         ))}
@@ -509,6 +375,7 @@ function Decisions() {
 }
 function SettingsForm({ close, rateOnly }: { close: () => void; rateOnly: boolean }) {
   const s = useStore()
+  const [prefs, edit] = useState(false)
   const fields = {
     rate: 'Tasa del día (Bs/$)',
     tax: 'Impuesto (%)',
@@ -530,7 +397,7 @@ function SettingsForm({ close, rateOnly }: { close: () => void; rateOnly: boolea
           if (dispatch({ type: 'ajustes', value }, 'Ajustes guardados')) close()
         })}
       >
-        <small>Valores de ejemplo · Las facturas conservan su tasa original.</small>
+        <small>Las facturas conservan su tasa original.</small>
         {Object.entries(fields)
           .filter(([k]) => !rateOnly || k === 'rate')
           .map(([k, label]) => (
@@ -562,15 +429,21 @@ function SettingsForm({ close, rateOnly }: { close: () => void; rateOnly: boolea
         </Button>
       </form>
       {!rateOnly && (
+        <>
+          <AIPrice />
+          <Button onClick={() => edit(true)}>Preferencias de avisos</Button>
+          {prefs && <Preferences close={() => edit(false)} />}
+        </>
+      )}
+      {!rateOnly && (
         <Confirm
-          label="Restablecer ejemplo"
+          label="Restablecer"
           action={() => {
             reset()
             close()
           }}
         >
-          Se borrarán los cambios de esta demo en este navegador y volverás a los datos iniciales de Casa
-          Lino.
+          Se borrarán los cambios locales en este navegador y volverás a los datos iniciales de Casa Lino.
         </Confirm>
       )}
     </>
@@ -580,12 +453,10 @@ export function Panels({
   panel,
   close,
   open,
-  nav,
 }: {
   panel: Panel
   close: () => void
   open: (p: Panel) => void
-  nav: React.ReactNode
 }) {
   const s = useStore()
   const titles = {
@@ -597,21 +468,12 @@ export function Panels({
     cuenta: 'Cambiar de vista',
     tasa: 'Tasa del día',
     tiendas: 'Sucursal',
-    menú: 'Menú',
   }
   const title = panel in directory ? directory[panel as ModuleId][0] : titles[panel as keyof typeof titles]
   return (
     <Modal title={title} close={close} side={panel !== 'buscar' && panel !== 'tasa' && panel !== 'tiendas'}>
-      {panel === 'menú' && nav}
+      {panel === 'avisos' && <Alerts close={close} />}
       {panel === 'buscar' && <SearchBox close={close} />}
-      {panel === 'avisos' && (
-        <>
-          <Button onClick={() => dispatch({ type: 'leer', id: '*' }, 'Notificaciones leídas')}>
-            Marcar todas como leídas
-          </Button>
-          <Events all close={close} />
-        </>
-      )}
       {panel === 'asistente' && <Assistant close={close} />}
       {panel === 'aprobar' && <Decisions />}
       {(panel === 'tasa' || panel === 'ajustes') && (

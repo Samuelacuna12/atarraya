@@ -1,3 +1,4 @@
+import { SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import {
   ArrowRightLeft,
@@ -14,8 +15,12 @@ import {
 import {
   useStore,
   useRoute,
+  back,
+  usePhone,
+  useRemember,
+  AdaptiveList,
+  IconButton,
   dispatch,
-  go,
   Header,
   Tabs,
   Button,
@@ -58,7 +63,7 @@ const tabs = {
   'inventario/movimientos': 'Movimientos',
   'inventario/dormido': 'Dinero dormido',
 }
-const margin = (p: Product) => number(Math.round(((p.price - p.cost) * 1000) / p.price) / 10) + ' %'
+const margin = (p: Product) => number(Math.round(((p.price - p.cost) * 100) / p.price)) + ' %'
 function ProductName({ p }: { p: Product }) {
   return (
     <a className="row product-name" href={'#inventario/productos/' + p.id}>
@@ -201,11 +206,16 @@ function Purchases({ buy }: { buy: () => void }) {
               {p.supplier} · {p.id}
             </h3>
             <Badge className={p.received ? 'mint' : 'amber'}>
-              {p.settled ? 'Pagada' : p.received ? 'Recibida · Por pagar' : 'En camino'}
+              {p.settled
+                ? 'Pagada'
+                : p.received
+                  ? 'Recibida · Por pagar'
+                  : (s.approvals.find((a) => a.kind === 'Compra' && a.ref === p.id && a.status !== 'Aprobada')
+                      ?.status ?? 'En camino')}
             </Badge>
           </div>
           <small>
-            {p.branch} · {short(p.at)} · Simulado
+            {p.branch} · {short(p.at)}
           </small>
           {p.lines.map((l, i) => (
             <div className="spread" key={i}>
@@ -217,20 +227,28 @@ function Purchases({ buy }: { buy: () => void }) {
           ))}
           <div className="spread">
             <h2>{money(sum(p.lines, (l) => l.qty * l.cost))}</h2>
-            {s.role === 'Dueño' && !p.settled && (
-              <Button
-                tone="primary"
-                onClick={() =>
-                  dispatch(
-                    { type: p.received ? 'pagarCompra' : 'recibirCompra', id: p.id },
-                    p.received ? 'Pago simulado registrado' : 'Existencia y cuenta por pagar actualizadas',
-                  )
-                }
-              >
-                <PackageCheck />
-                {p.received ? 'Pagar al proveedor' : 'Recibir compra'}
-              </Button>
-            )}
+            {s.role === 'Dueño' &&
+              s.approvals.find((a) => a.ref === p.id && a.kind === 'Compra' && a.status === 'Pendiente') && (
+                <a className="btn" href="#aprobar">
+                  Ver aprobación
+                </a>
+              )}
+            {s.role === 'Dueño' &&
+              !p.settled &&
+              !s.approvals.some((a) => a.kind === 'Compra' && a.ref === p.id && a.status !== 'Aprobada') && (
+                <Button
+                  tone="primary"
+                  onClick={() =>
+                    dispatch(
+                      { type: p.received ? 'pagarCompra' : 'recibirCompra', id: p.id },
+                      p.received ? 'Pago registrado' : 'Existencia y cuenta por pagar actualizadas',
+                    )
+                  }
+                >
+                  <PackageCheck />
+                  {p.received ? 'Pagar al proveedor' : 'Recibir compra'}
+                </Button>
+              )}
           </div>
         </section>
       ))}
@@ -241,6 +259,7 @@ function Movements({ p }: { p?: Product }) {
   const s = useStore(),
     [q, set] = useState(''),
     [type, filter] = useState(''),
+    phone = usePhone(),
     [max, more] = useState(30)
   const moves = scoped(s, s.moves).filter(
     (m) =>
@@ -270,6 +289,17 @@ function Movements({ p }: { p?: Product }) {
               }
             />
           ))
+      ) : phone ? (
+        <AdaptiveList
+          rows={moves.slice(0, max).map((m) => ({
+            key: m.id,
+            title: label(s, m.sku),
+            description:
+              m.reason + ' · ' + short(m.at) + ' · ' + m.branch + ' ' + (m.ref ?? '') + ' ' + (m.lot ?? ''),
+            value: (m.qty > 0 ? '+' : '') + m.qty,
+            href: '#inventario/productos/' + productOf(s, m.sku).id,
+          }))}
+        />
       ) : (
         <Table
           heads={['Producto', 'Motivo', 'Fecha', 'Sucursal', 'Referencia', 'Cantidad']}
@@ -300,15 +330,19 @@ function Movements({ p }: { p?: Product }) {
 }
 function Detail({ p, close }: { p: Product; close: () => void }) {
   const s = useStore(),
+    phone = usePhone(),
     [mode, set] = useState(''),
-    [sku, choose] = useState(p.id + ':' + p.variants[0]),
+    [, , , selected] = useRoute(),
+    [sku, choose] = useState(
+      p.id + ':' + (p.variants.find((v) => encodeURIComponent(v) === selected) ?? p.variants[0]),
+    ),
     [rate, adjust] = useState(s.settings.rate)
   const owner = s.role === 'Dueño',
     ads = s.ads.filter((a) => a.product === p.id)
   return (
-    <Modal side title={p.name} close={close}>
+    <Modal side routed title={p.name} close={close}>
       <div className="row">
-        <ProductArt p={p} size={107} />
+        <ProductArt p={p} size={107} variant={sku} />
         <div className="grow stack">
           <small>
             {p.id} · {p.supplier}
@@ -333,43 +367,79 @@ function Detail({ p, close }: { p: Product; close: () => void }) {
           <Button onClick={() => set('buy')}>Comprar</Button>
         </div>
       )}
+      <div className="choices row">
+        {p.variants.map((v) => (
+          <Button key={v} aria-pressed={sku === p.id + ':' + v} onClick={() => choose(p.id + ':' + v)}>
+            <ProductArt p={p} variant={v} size={32} />
+            {v}
+          </Button>
+        ))}
+      </div>
       <h3>Existencia por sucursal</h3>
-      <Table
-        heads={['Variante', ...branches, 'Total']}
-        rows={p.variants.map((v) => {
-          const k = p.id + ':' + v
-          return {
-            key: k,
-            cells: [
-              owner ? (
-                <button
-                  className="link"
-                  onClick={() => {
-                    choose(k)
-                    set('move')
-                  }}
-                >
-                  {v}
-                </button>
-              ) : (
-                v
-              ),
-              ...branches.map((b) => (
-                <span>
-                  {stock(s, k, b)}
-                  {s.settings.lots &&
-                    lots(s, k, b).map((l) => (
-                      <small key={l.lot}>
-                        {l.lot} · {l.qty}
-                      </small>
-                    ))}
-                </span>
-              )),
-              <b>{stock(s, k)}</b>,
-            ],
-          }
-        })}
-      />
+      {phone ? (
+        <AdaptiveList
+          rows={p.variants.map((v) => {
+            const k = p.id + ':' + v
+            return {
+              key: k,
+              title: v,
+              description: branches
+                .map(
+                  (b) =>
+                    b +
+                    ' ' +
+                    stock(s, k, b) +
+                    (s.settings.lots
+                      ? ' ' +
+                        lots(s, k, b)
+                          .map((l) => l.lot + ' × ' + l.qty)
+                          .join(', ')
+                      : ''),
+                )
+                .join(' · '),
+              value: stock(s, k) + ' unid.',
+              onClick: () => choose(k),
+            }
+          })}
+        />
+      ) : (
+        <Table
+          heads={['Variante', ...branches, 'Total']}
+          rows={p.variants.map((v) => {
+            const k = p.id + ':' + v
+            return {
+              key: k,
+              cells: [
+                owner ? (
+                  <button
+                    className="link"
+                    onClick={() => {
+                      choose(k)
+                      set('move')
+                    }}
+                  >
+                    {v}
+                  </button>
+                ) : (
+                  v
+                ),
+                ...branches.map((b) => (
+                  <span>
+                    {stock(s, k, b)}
+                    {s.settings.lots &&
+                      lots(s, k, b).map((l) => (
+                        <small key={l.lot}>
+                          {l.lot} · {l.qty}
+                        </small>
+                      ))}
+                  </span>
+                )),
+                <b>{stock(s, k)}</b>,
+              ],
+            }
+          })}
+        />
+      )}
       <small>
         Mínimo {p.min} · Meta {p.target} · Recompra cada {p.days} días
       </small>
@@ -378,7 +448,7 @@ function Detail({ p, close }: { p: Product; close: () => void }) {
           <ShieldCheck /> Precio protegido
         </h3>
         <Field
-          label="Simular tasa en Bs/$"
+          label="Comparar otra tasa en Bs/$"
           type="number"
           step=".01"
           min=".01"
@@ -395,7 +465,7 @@ function Detail({ p, close }: { p: Product; close: () => void }) {
         )}
       </div>
       {ads.map((a) => (
-        <Row key={a.id} title={a.name} description={a.network + ' · Simulado'}>
+        <Row key={a.id} title={a.name} description={a.network}>
           <Badge>{adStatus(s, a)}</Badge>
         </Row>
       ))}
@@ -420,9 +490,12 @@ function Detail({ p, close }: { p: Product; close: () => void }) {
 }
 function Products({ sleeping }: { sleeping: boolean }) {
   const s = useStore(),
-    [q, set] = useState(''),
-    [filter, choose] = useState(''),
-    [sort, order] = useState('Catálogo')
+    phone = usePhone(),
+    [show, setShow] = useState(false),
+    [max, more] = useRemember('products.max', 10),
+    [q, set] = useRemember('products.q', ''),
+    [filter, choose] = useRemember('products.filter', ''),
+    [sort, order] = useRemember('products.sort', 'Catálogo')
   const list = restock(s),
     canSee = s.role !== 'Vendedor'
   const items = s.products.filter(
@@ -464,6 +537,21 @@ function Products({ sleeping }: { sleeping: boolean }) {
       'Promoción enviada a Por aprobar',
     )
   }
+  const filters = (
+    <div className="row">
+      <Select aria-label="Filtrar productos" value={filter} onChange={(e) => choose(e.target.value)}>
+        <option value="">Todos los productos</option>
+        {['Reponer', 'Agotados', ...new Set(s.products.map((p) => p.category))].map((x) => (
+          <option key={x}>{x}</option>
+        ))}
+      </Select>
+      <Select aria-label="Ordenar por" value={sort} onChange={(e) => order(e.target.value)}>
+        <option>Catálogo</option>
+        <option>Precio</option>
+        <option>Existencia</option>
+      </Select>
+    </div>
+  )
   return (
     <Card className="stack">
       {sleeping && (
@@ -475,53 +563,93 @@ function Products({ sleeping }: { sleeping: boolean }) {
         </div>
       )}
       <div className="spread">
-        <Filter value={q} onChange={set} placeholder="Producto, código o proveedor" />
-        <div className="row">
-          <Select aria-label="Filtrar productos" value={filter} onChange={(e) => choose(e.target.value)}>
-            <option value="">Todos los productos</option>
-            {['Reponer', 'Agotados', ...new Set(s.products.map((p) => p.category))].map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </Select>
-          <Select aria-label="Ordenar por" value={sort} onChange={(e) => order(e.target.value)}>
-            <option>Catálogo</option>
-            <option>Precio</option>
-            <option>Existencia</option>
-          </Select>
-        </div>
+        <Filter
+          value={q}
+          onChange={set}
+          placeholder={phone ? 'Producto o código' : 'Producto, código o proveedor'}
+        />
+        {phone ? (
+          <>
+            <IconButton label="Filtrar y ordenar" onClick={() => setShow(true)}>
+              <SlidersHorizontal />
+              {filter && <i className="dot" />}
+            </IconButton>
+            {show && (
+              <Modal title="Filtrar y ordenar" close={() => setShow(false)}>
+                {filters}
+                <Button tone="primary" onClick={() => setShow(false)}>
+                  Ver {items.length} productos
+                </Button>
+              </Modal>
+            )}
+          </>
+        ) : (
+          filters
+        )}
       </div>
-      <Table
-        heads={[
-          'Producto',
-          'Existencia',
-          'Precio',
-          ...(canSee ? ['Costo', 'Margen'] : []),
-          sleeping ? 'Acción' : 'Estado',
-        ]}
-        rows={items.map((p) => {
-          const n = stock(s, p.id, s.scope),
-            low = list.some((x) => x.p.id === p.id)
-          return {
-            key: p.id,
-            cells: [
-              <ProductName p={p} />,
-              <b>{n} unid.</b>,
-              <span>
-                <b>{money(p.price)}</b>
-                <small>{bolivars(p.price, s.settings.rate)}</small>
-              </span>,
-              ...(canSee ? [money(p.cost), margin(p)] : []),
-              sleeping && s.role === 'Dueño' ? (
-                <Button onClick={() => promote(p)}>Proponer promoción</Button>
-              ) : (
-                <Badge className={!n ? 'rose' : low ? 'amber' : 'mint'}>
-                  {!n ? 'Agotado' : low ? 'Reponer' : 'Disponible'}
-                </Badge>
-              ),
-            ],
-          }
-        })}
-      />
+      {phone ? (
+        <>
+          <AdaptiveList
+            rows={items.slice(0, max).map((p) => {
+              const n = stock(s, p.id, s.scope),
+                low = list.some((x) => x.p.id === p.id)
+              return {
+                key: p.id,
+                title: p.name,
+                href: '#inventario/' + (sleeping ? 'dormido' : 'productos') + '/' + p.id,
+                icon: <ProductArt p={p} size={50} />,
+                description: n + ' unid. · ' + p.id,
+                value: (
+                  <>
+                    {money(p.price)}
+                    <small className={low || !n ? 'warn' : ''}>
+                      {!n ? 'Agotado' : low ? 'Reponer' : 'Disponible'}
+                    </small>
+                  </>
+                ),
+                action:
+                  sleeping && s.role === 'Dueño'
+                    ? { label: 'Promover', onAction: () => promote(p) }
+                    : undefined,
+              }
+            })}
+          />
+          {items.length > max && <Button onClick={() => more(max + 10)}>Ver más productos</Button>}
+        </>
+      ) : (
+        <Table
+          heads={[
+            'Producto',
+            'Existencia',
+            'Precio',
+            ...(canSee ? ['Costo', 'Margen'] : []),
+            sleeping ? 'Acción' : 'Estado',
+          ]}
+          rows={items.map((p) => {
+            const n = stock(s, p.id, s.scope),
+              low = list.some((x) => x.p.id === p.id)
+            return {
+              key: p.id,
+              cells: [
+                <ProductName p={p} />,
+                <b>{n} unid.</b>,
+                <span>
+                  <b>{money(p.price)}</b>
+                  <small>{bolivars(p.price, s.settings.rate)}</small>
+                </span>,
+                ...(canSee ? [money(p.cost), margin(p)] : []),
+                sleeping && s.role === 'Dueño' ? (
+                  <Button onClick={() => promote(p)}>Proponer promoción</Button>
+                ) : (
+                  <Badge className={!n ? 'rose' : low ? 'amber' : 'mint'}>
+                    {!n ? 'Agotado' : low ? 'Reponer' : 'Disponible'}
+                  </Badge>
+                ),
+              ],
+            }
+          })}
+        />
+      )}
     </Card>
   )
 }
@@ -532,6 +660,7 @@ export default function Inventory() {
     [lines, prepare] = useState<Line[]>()
   const p = s.products.find((x) => x.id === id),
     owner = s.role === 'Dueño'
+  const phone = usePhone()
   const list = restock(s),
     units = sum(s.products, (x) => stock(s, x.id, s.scope))
   const close = () => set('')
@@ -539,29 +668,41 @@ export default function Inventory() {
     prepare(initial)
     set('buy')
   }
+  const actions = (
+    <>
+      {' '}
+      <Button onClick={() => set('count')}>
+        <ScanLine />
+        Conteo de 5 minutos
+      </Button>
+      <Button onClick={() => set('move')}>
+        <ArrowRightLeft />
+        Mover
+      </Button>
+    </>
+  )
   const seller = s.role === 'Vendedor'
   return (
     <div className="inventory">
       <Header
         title="Inventario"
+        more={owner ? actions : undefined}
         subtitle={
-          units +
-          ' unidades · ' +
-          s.products.length +
-          ' productos · ' +
-          (s.scope === 'Todas' ? branches.length + ' sucursales' : s.scope)
+          phone ? (
+            <>
+              {s.products.length} productos<small>{units} unidades</small>
+            </>
+          ) : (
+            units +
+            ' unidades · ' +
+            s.products.length +
+            ' productos · ' +
+            (s.scope === 'Todas' ? branches.length + ' sucursales' : s.scope)
+          )
         }
       >
         {owner && (
           <>
-            <Button onClick={() => set('count')}>
-              <ScanLine />
-              Conteo de 5 minutos
-            </Button>
-            <Button onClick={() => set('move')}>
-              <ArrowRightLeft />
-              Mover
-            </Button>
             <Button tone="primary" onClick={() => set('new')}>
               <Plus />
               Nuevo producto
@@ -606,11 +747,12 @@ export default function Inventory() {
           <Products key={tab} sleeping={tab === 'dormido' && !seller} />
         </div>
       )}
+
       {tool === 'count' && <Count close={close} />}
       {tool === 'move' && <MoveForm close={close} />}
       {tool === 'new' && <Editor close={close} />}
       {tool === 'buy' && <PurchaseForm initial={lines} close={close} />}
-      {p && <Detail key={p.id} p={p} close={() => go('inventario', 'productos')} />}
+      {p && <Detail key={p.id} p={p} close={() => back('inventario/productos')} />}
     </div>
   )
 }

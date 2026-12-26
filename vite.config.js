@@ -1,3 +1,4 @@
+import { appCache } from './demo/pwa.js'
 import { sections } from './src/markup.js'
 
 export default {
@@ -5,6 +6,7 @@ export default {
   server: { port: 5211, strictPort: true },
   build: { rollupOptions: { input: ['index.html', 'demo/index.html'] } },
   plugins: [
+    appCache(),
     {
       name: 'atarraya-html',
       transformIndexHtml: {

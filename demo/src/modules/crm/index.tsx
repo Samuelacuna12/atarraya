@@ -1,3 +1,4 @@
+import { deadline, inbox } from '../../core'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -61,7 +62,18 @@ import {
   bolivars,
   receiptStatus,
 } from '../../core'
-import type { Task, Client, Branch, Channel, Message, Action, State } from '../../core'
+import type { Task, Client, Branch, Channel, Message, Action } from '../../core'
+import {
+  AIPrice,
+  SwipeActions,
+  Steps,
+  replaceRoute,
+  back,
+  useRemember,
+  AdaptiveList,
+  usePhone,
+} from '../../core'
+import { Archive, ArchiveRestore, SlidersHorizontal } from 'lucide-react'
 import './crm.css'
 import audioFile from './mensaje.m4a'
 
@@ -131,7 +143,7 @@ function TaskEditor({ task, c, close }: { task?: Task; c: Client; close: () => v
     </Modal>
   )
 }
-function EditClient({ c, close }: { c?: Client; close: () => void }) {
+function EditClient({ c, close, routed }: { c?: Client; routed?: boolean; close: () => void }) {
   const s = useStore()
   function save(d: FormData) {
     const id = c?.id ?? 'C-' + s.seq,
@@ -149,6 +161,7 @@ function EditClient({ c, close }: { c?: Client; close: () => void }) {
       phone,
       instagram,
       interest: str(d, 'product'),
+      archived: c?.archived,
       unread: c?.unread ?? false,
       origin: c?.origin ?? (phone ? 'WhatsApp' : 'Instagram'),
       consent: d.has('allow'),
@@ -176,88 +189,83 @@ function EditClient({ c, close }: { c?: Client; close: () => void }) {
       })
     if (!within(s.scope, branch)) actions.push({ type: 'vista', scope: branch })
     if (dispatch(actions, 'Ficha guardada')) {
-      close()
-      go('crm', 'bandeja', id)
+      if (!routed) close()
+      ;(routed ? replaceRoute : go)('crm', 'bandeja', id)
     }
   }
   return (
-    <Modal title={c ? 'Editar memoria' : 'Nuevo cliente'} close={close} wide>
+    <Modal title={c ? 'Editar memoria' : 'Nuevo cliente'} close={close} wide routed={routed}>
       <form onSubmit={submit(save)}>
-        <Field label="Nombre" name="name" required maxLength={75} defaultValue={c?.name} />
-        <div className="grid2">
-          <Field label="WhatsApp" type="tel" name="phone" defaultValue={c?.phone} />
-          <Field label="Instagram" name="ig" defaultValue={c?.instagram} />
-        </div>
-        <small>
-          Los dos canales comparten la misma historia. Completa al menos uno con datos de ejemplo.
-        </small>
-        <div className="grid2">
-          <Field label="Talla" name="size" defaultValue={c?.size} />
-          <Field label="Gustos" name="tastes" defaultValue={c?.tastes} />
-          <Select
-            name="branch"
-            label="Sucursal"
-            defaultValue={c?.branch ?? (s.scope === 'Todas' ? branches[0] : s.scope)}
-          >
-            {branches.map((b) => (
-              <option key={b}>{b}</option>
-            ))}
-          </Select>
-          <Select label="Producto de interés" name="product" defaultValue={c?.interest}>
-            {s.products.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <Field label="Etiquetas separadas por comas" name="tags" defaultValue={c?.tags.join(', ')} />
-        <Select label="Asignar o traspasar a" name="owner" defaultValue={c?.owner ?? 'U2'}>
-          {s.people.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </Select>
-        {c && <Field label="Nota de traspaso" name="transfer" />}
-        <Field
-          label="Acepta mensajes y promociones"
-          name="allow"
-          type="checkbox"
-          defaultChecked={c?.consent}
-        />
-        <Button tone="primary" type="submit">
-          Guardar ficha
-        </Button>
+        <Steps phoneOnly labels={['Contacto', 'Preferencias', 'Responsable']}>
+          <>
+            <Field label="Nombre" name="name" required maxLength={75} defaultValue={c?.name} />
+            <div className="grid2">
+              <Field label="WhatsApp" type="tel" name="phone" defaultValue={c?.phone} />
+              <Field label="Instagram" name="ig" defaultValue={c?.instagram} />
+            </div>
+            <small>Los dos canales comparten la misma historia. Completa al menos uno.</small>
+          </>
+          <>
+            <div className="grid2">
+              <Field label="Talla" name="size" defaultValue={c?.size} />
+              <Field label="Gustos" name="tastes" defaultValue={c?.tastes} />
+              <Select
+                name="branch"
+                label="Sucursal"
+                defaultValue={c?.branch ?? (s.scope === 'Todas' ? branches[0] : s.scope)}
+              >
+                {branches.map((b) => (
+                  <option key={b}>{b}</option>
+                ))}
+              </Select>
+              <Select label="Producto de interés" name="product" defaultValue={c?.interest}>
+                {s.products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <Field label="Etiquetas separadas por comas" name="tags" defaultValue={c?.tags.join(', ')} />
+          </>
+          <>
+            <Select label="Asignar o traspasar a" name="owner" defaultValue={c?.owner ?? 'U2'}>
+              {s.people.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </Select>
+            {c && <Field label="Nota de traspaso" name="transfer" />}
+            <Field
+              label="Acepta mensajes y promociones"
+              name="allow"
+              type="checkbox"
+              defaultChecked={c?.consent}
+            />
+            <Button tone="primary" type="submit">
+              Guardar ficha
+            </Button>
+          </>
+        </Steps>
       </form>
     </Modal>
   )
 }
-function deadline(s: State, t: Task) {
-  const n = Math.ceil(Math.abs(t.due - s.now) / 60000)
-  return t.done
-    ? 'Resuelta'
-    : (t.due < s.now ? 'Vencida hace ' : 'Faltan ') +
-        (n >= 1440
-          ? Math.floor(n / 1440) + ' d '
-          : n >= 60
-            ? Math.floor(n / 60) + ' h ' + (n % 60) + ' min'
-            : n + ' min')
-}
 function Agenda({ client, edit }: { client?: string; edit: (t: Task) => void }) {
   const s = useStore(),
+    [, , ref] = useRoute(),
     [filter, set] = useState('Abiertas'),
     [q, write] = useState('')
   const tasks = s.tasks
     .filter(
       (t) =>
-        t.client &&
         (!client || client === t.client) &&
-        within(s.scope, byId(s.clients, t.client).branch) &&
-        matches(q, t.title, byId(s.clients, t.client).name) &&
+        (!t.client || within(s.scope, byId(s.clients, t.client).branch)) &&
+        matches(q, t.title, t.client ? byId(s.clients, t.client).name : '') &&
         (filter === 'Resueltas' ? t.done : !t.done && (filter === 'Abiertas' || t.kind === filter)),
     )
-    .sort((a, b) => a.due - b.due)
+    .sort((a, b) => Number(b.id === ref) - Number(a.id === ref) || a.due - b.due)
   return (
     <>
       <div className="spread">
@@ -271,7 +279,7 @@ function Agenda({ client, edit }: { client?: string; edit: (t: Task) => void }) 
       </div>
       {!tasks.length && <small>No hay actividades con este filtro.</small>}
       {tasks.map((t) => (
-        <div key={t.id} className="crm-task">
+        <div key={t.id} className={t.id === ref ? 'crm-task chosen' : 'crm-task'}>
           <span className="row">
             <Badge className={t.due < s.now && !t.done ? 'rose' : 'amber'}>{t.kind}</Badge>
             <small>{deadline(s, t)}</small>
@@ -280,7 +288,7 @@ function Agenda({ client, edit }: { client?: string; edit: (t: Task) => void }) 
           <small>
             {short(t.due)} · {byId(s.people, t.owner).name}
           </small>
-          {!client && (
+          {!client && t.client && (
             <a className="link" href={'#crm/bandeja/' + t.client}>
               {byId(s.clients, t.client!).name}
             </a>
@@ -402,7 +410,7 @@ function Conversation({ c, open }: { c: Client; open: (t: Tool) => void }) {
           type: 'mensaje',
           value: { kind: note ? 'Nota' : 'Respuesta', client: c.id, channel, text: text.trim() },
         },
-        note ? 'Nota interna guardada' : 'Mensaje simulado',
+        note ? 'Nota interna guardada' : 'Mensaje enviado',
       )
     ) {
       write('')
@@ -412,9 +420,9 @@ function Conversation({ c, open }: { c: Client; open: (t: Tool) => void }) {
   return (
     <section className="conversation">
       <div className="chat-bar">
-        <a href="#crm/bandeja" className="back" aria-label="Volver a la bandeja">
+        <button onClick={() => back('crm/bandeja')} className="back" aria-label="Volver a la bandeja">
           <ArrowLeft />
-        </a>
+        </button>
         <Avatar name={c.name} />
         <span className="grow">
           <strong>{c.name}</strong>
@@ -450,20 +458,18 @@ function Conversation({ c, open }: { c: Client; open: (t: Tool) => void }) {
           Verificar
         </Button>
       </div>
-      <div className="thread" ref={thread} role="log" aria-label="Conversación">
+      <div tabIndex={0} className="thread" ref={thread} role="log" aria-label="Conversación">
         {[...messages].reverse().map((m) => (
           <div key={m.id} className={'bubble ' + m.kind}>
             <small>
               {m.kind === 'Nota'
                 ? 'Nota interna'
                 : m.kind === 'Audio'
-                  ? 'Resumen del audio · Simulado'
-                  : m.channel + ' · ' + (m.kind === 'Respuesta' ? 'Simulado' : m.kind)}{' '}
+                  ? 'Resumen del audio'
+                  : m.channel + ' · ' + m.kind}{' '}
               · {dateKey(m.at) === dateKey(s.now) ? hour(m.at) : short(m.at)}
             </small>
-            {m.kind === 'Audio' && (
-              <audio src={audioFile} controls preload="none" aria-label="Audio de ejemplo" />
-            )}
+            {m.kind === 'Audio' && <audio src={audioFile} controls preload="none" aria-label="Audio" />}
             {m.text}
             {m.reference && (
               <p>
@@ -496,6 +502,7 @@ function Conversation({ c, open }: { c: Client; open: (t: Tool) => void }) {
         ) : (
           <small>Sin permiso para enviar mensajes. Puedes dejar notas internas.</small>
         )}
+        {c.consent && <AIPrice />}
         <form className="row" onSubmit={submit(send)}>
           <IconButton aria-pressed={note} label="Nota interna" onClick={() => toggle(!note)}>
             <StickyNote />
@@ -511,7 +518,7 @@ function Conversation({ c, open }: { c: Client; open: (t: Tool) => void }) {
             onChange={(e) => write(e.target.value)}
             required
           />
-          <Button type="submit" tone="primary" aria-label={note ? 'Guardar nota' : 'Enviar mensaje simulado'}>
+          <Button type="submit" tone="primary" aria-label={note ? 'Guardar nota' : 'Enviar mensaje'}>
             <Send />
           </Button>
         </form>
@@ -546,14 +553,13 @@ function Special({ c, tool, close }: { c: Client; tool: Tool; close: () => void 
   }
   return (
     <Modal title={audio ? 'Audio con resumen' : 'Verificar comprobante'} close={close}>
-      <Badge>Simulado</Badge>
       {audio ? (
         <>
           <p>
-            Audio de ejemplo · «Hola, voy a pasar por la tienda a probarme la talla que vimos. Gracias por
-            guardármela».
+            Audio · «Hola, voy a pasar por la tienda a probarme la talla que vimos. Gracias por guardármela».
           </p>
-          <audio src={audioFile} controls aria-label="Reproducir audio de ejemplo" />
+          <audio src={audioFile} controls aria-label="Reproducir audio" />
+          <AIPrice />
           <label className="field">
             Resumen editable
             <textarea rows={3} value={summary} onChange={(e) => change(e.target.value)} />
@@ -589,28 +595,21 @@ function Special({ c, tool, close }: { c: Client; tool: Tool; close: () => void 
 export default function CRM() {
   const s = useStore(),
     [, tab = 'bandeja', id] = useRoute(),
-    [q, set] = useState(''),
-    [filter, choose] = useState('Todos'),
+    phone = usePhone(),
+    [filterOpen, filtersOpen] = useState(false),
+    [q, set] = useRemember('crm.q.' + s.role, ''),
+    [filter, choose] = useRemember('crm.filter.' + s.role, 'Todos'),
     [tool, open] = useState<Tool>(),
     [task, select] = useState<Task>()
   const clients = scoped(s, s.clients),
+    list = inbox(s, tab, q, filter),
     recent = (c: Client) => s.messages.find((m) => m.client === c.id)
-  function priority(c: Client) {
-    return (
-      (c.unread ? 100 : 0) +
-      (s.tasks.some((t) => !t.done && t.client === c.id && t.due < s.now + day) ? 50 : 0) +
-      (recent(c)?.at ?? 0) / 1e11
-    )
-  }
-  const list = clients
-    .filter(
-      (c) =>
-        matches(q, c.name, c.instagram, c.phone, ...c.tags) &&
-        (filter === 'Todos' || (filter === 'Sin leer' ? c.unread : recent(c)?.channel === filter)),
-    )
-    .sort((a, b) => priority(b) - priority(a))
-  const c = list.find((c) => c.id === id) ?? list[0] ?? clients[0] ?? s.clients[0]
+  const c = clients.find((c) => c.id === id) ?? list[0] ?? clients[0] ?? s.clients[0]
+  useEffect(() => {
+    if (id === c.id && c.unread && tab === 'bandeja') dispatch({ type: 'abrirChat', id })
+  }, [id, c.id, tab])
   const close = () => {
+    if (tab === 'nuevo') back('crm')
     open(undefined)
     select(undefined)
   }
@@ -619,25 +618,50 @@ export default function CRM() {
     open('task')
   }
   const memory = <Memory c={c} open={() => open('edit')} edit={edit} />
+  const selectFilter = (
+    <Select aria-label="Filtrar conversaciones" value={filter} onChange={(e) => choose(e.target.value)}>
+      {['Todos', 'Sin leer', 'WhatsApp', 'Instagram', 'Archivados'].map((k) => (
+        <option key={k}>{k}</option>
+      ))}
+    </Select>
+  )
   const filters = (
     <>
       <Filter value={q} onChange={set} placeholder="Buscar cliente o etiqueta" />
-      <Select aria-label="Filtrar conversaciones" value={filter} onChange={(e) => choose(e.target.value)}>
-        {['Todos', 'Sin leer', 'WhatsApp', 'Instagram'].map((k) => (
-          <option key={k}>{k}</option>
-        ))}
-      </Select>
+      {phone ? (
+        <>
+          <IconButton label={'Filtrar · ' + filter} onClick={() => filtersOpen(true)}>
+            <SlidersHorizontal />
+            {filter !== 'Todos' && <i className="dot" />}
+          </IconButton>
+          {filterOpen && (
+            <Modal title="Conversaciones" close={() => filtersOpen(false)}>
+              {selectFilter}
+              <Button tone="primary" onClick={() => filtersOpen(false)}>
+                Ver resultados
+              </Button>
+            </Modal>
+          )}
+        </>
+      ) : (
+        selectFilter
+      )}
     </>
   )
   return (
     <div className="crm">
-      <Header title="CRM" subtitle="WhatsApp e Instagram · Simulado">
+      <Header
+        title="CRM"
+        subtitle={
+          phone ? clients.filter((c) => c.unread && !c.archived).length + ' sin leer' : 'WhatsApp e Instagram'
+        }
+      >
         <Button tone="primary" onClick={() => open(tab === 'agenda' ? 'task' : 'client')}>
           <Plus />
           {tab === 'agenda' ? 'Nueva actividad' : 'Nuevo cliente'}
         </Button>
       </Header>
-      <Tabs items={tabs} active={'crm/' + tab} />
+      <Tabs items={tabs} active={'crm/' + (tab === 'nuevo' ? 'bandeja' : tab)} />
       {tab === 'agenda' ? (
         <Card className="stack">
           <Agenda edit={edit} />
@@ -645,62 +669,86 @@ export default function CRM() {
       ) : tab === 'clientes' ? (
         <Card>
           <div className="row">{filters}</div>
-          <Table
-            heads={['Cliente', 'Contacto', 'Responsable', 'Talla', 'Permiso']}
-            rows={list.map((x) => ({
-              key: x.id,
-              cells: [
-                <a className="link" href={'#crm/bandeja/' + x.id}>
-                  {x.name}
-                </a>,
-                <div>
-                  {x.phone}
-                  <small>{x.instagram}</small>
-                </div>,
-                byId(s.people, x.owner).name,
-                x.size,
-                <Badge>{x.consent ? 'Sí' : 'No'}</Badge>,
-              ],
-            }))}
-          />
+          {phone ? (
+            <AdaptiveList
+              rows={list.map((x) => ({
+                key: x.id,
+                title: x.name,
+                description: x.phone || x.instagram,
+                value: x.size,
+                href: '#crm/bandeja/' + x.id,
+                icon: <Avatar name={x.name} />,
+              }))}
+            />
+          ) : (
+            <Table
+              heads={['Cliente', 'Contacto', 'Responsable', 'Talla', 'Permiso']}
+              rows={list.map((x) => ({
+                key: x.id,
+                cells: [
+                  <a className="link" href={'#crm/bandeja/' + x.id}>
+                    {x.name}
+                  </a>,
+                  <div>
+                    {x.phone}
+                    <small>{x.instagram}</small>
+                  </div>,
+                  byId(s.people, x.owner).name,
+                  x.size,
+                  <Badge>{x.consent ? 'Sí' : 'No'}</Badge>,
+                ],
+              }))}
+            />
+          )}
         </Card>
       ) : (
-        <div className={'inbox ' + (id && list.length ? 'selected' : '')}>
+        <div className={'inbox ' + (id && id === c.id ? 'selected' : '')}>
           <div className="threads">
             <div className="stack">{filters}</div>
             {list.map((x) => {
               const last = recent(x)
               return (
-                <a
-                  href={'#crm/bandeja/' + x.id}
+                <SwipeActions
                   key={x.id}
-                  aria-current={x.id === c.id ? 'page' : undefined}
-                  onClick={() => {
-                    if (x.unread) {
-                      if (filter === 'Sin leer') choose('Todos')
-                      dispatch({ type: 'abrirChat', id: x.id })
-                    }
-                  }}
+                  label={x.archived ? 'Desarchivar' : 'Archivar'}
+                  icon={x.archived ? <ArchiveRestore /> : <Archive />}
+                  onAction={() =>
+                    dispatch(
+                      { type: 'archivar', id: x.id, archived: !x.archived },
+                      x.archived ? 'Chat restaurado' : 'Chat archivado',
+                    )
+                  }
                 >
-                  <Avatar name={x.name} />
-                  <div className="grow">
-                    <div className="spread">
-                      <b>{x.name}</b>
-                      {x.unread && <i className="dot" />}
+                  <a
+                    href={'#crm/bandeja/' + x.id}
+                    aria-current={x.id === c.id && (!phone || id === c.id) ? 'page' : undefined}
+                    onClick={() => {
+                      if (x.unread) {
+                        if (filter === 'Sin leer') choose('Todos')
+                        dispatch({ type: 'abrirChat', id: x.id })
+                      }
+                    }}
+                  >
+                    <Avatar name={x.name} />
+                    <div className="grow">
+                      <div className="spread">
+                        <b>{x.name}</b>
+                        {x.unread && <i className="dot" />}
+                      </div>
+                      <small>{last?.text ?? 'Nueva conversación'}</small>
+                      <span className="row">
+                        {last?.channel === 'Instagram' ? <Camera /> : <MessagesSquare />}
+                        {last?.channel ?? x.origin} · {last && hour(last.at)}
+                        {x.unread ? <Clock3 /> : <CheckCheck />}
+                      </span>
                     </div>
-                    <small>{last?.text ?? 'Nueva conversación'}</small>
-                    <span className="row">
-                      {last?.channel === 'Instagram' ? <Camera /> : <MessagesSquare />}
-                      {last?.channel ?? x.origin} · {last && hour(last.at)}
-                      {x.unread ? <Clock3 /> : <CheckCheck />}
-                    </span>
-                  </div>
-                </a>
+                  </a>
+                </SwipeActions>
               )
             })}
             {!list.length && <Empty />}
           </div>
-          {list.length > 0 ? (
+          {list.length > 0 || id === c.id ? (
             <>
               <Conversation key={c.id} c={c} open={open} />
               <div className="side-memory">{memory}</div>
@@ -710,15 +758,15 @@ export default function CRM() {
           )}
         </div>
       )}
-      {(tool === 'edit' || tool === 'client') && (
-        <EditClient c={tool === 'edit' ? c : undefined} close={close} />
+      {(tool === 'edit' || tool === 'client' || tab === 'nuevo') && (
+        <EditClient routed={tab === 'nuevo'} c={tool === 'edit' ? c : undefined} close={close} />
       )}
       {tool === 'task' && <TaskEditor c={c} task={task} close={close} />}
       {(tool === 'charge' || tool === 'order') && (
         <OrderForm customer={c.id} source="CRM" charge={tool === 'charge'} close={close} />
       )}
       {tool === 'memory' && (
-        <Modal title="Ficha" side close={close}>
+        <Modal title="Ficha" close={close}>
           {memory}
         </Modal>
       )}

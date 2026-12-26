@@ -1,8 +1,15 @@
+import { filteredOrders } from '../../core'
+import { SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { Plus, GripVertical, Check, ArrowUpRight, Send, Clock3, Sparkles, ShoppingBag } from 'lucide-react'
 import {
   useStore,
+  IconButton,
   useRoute,
+  AdaptiveList,
+  back,
+  useRemember,
+  usePhone,
   dispatch,
   getState,
   go,
@@ -47,7 +54,7 @@ import {
   sum,
   within,
 } from '../../core'
-import type { Order, Stage, State } from '../../core'
+import type { Order, Stage } from '../../core'
 import { AgentView } from './Agent'
 import './sales.css'
 const tabs = {
@@ -62,7 +69,13 @@ const tabs = {
 const status = (o: Order) => (
   <Badge
     className={
-      o.stage === 'Pagado' ? 'mint' : o.stage === 'Anulado' ? 'rose' : o.stage === 'Cotización' ? 'amber' : ''
+      o.stage === 'Pagado'
+        ? 'mint'
+        : o.stage === 'Anulado'
+          ? 'rose'
+          : o.stage === 'Cotización'
+            ? 'lavender'
+            : ''
     }
   >
     {o.stage}
@@ -85,7 +98,7 @@ function OrderDetail({ o, close }: { o: Order; close: () => void }) {
   )
   const repeat = s.reminders.filter((r) => r.order === o.id)
   return (
-    <Modal title={'Pedido ' + o.id} close={close} side>
+    <Modal title={'Pedido ' + o.id} close={close} side routed>
       <div className="spread">
         {status(o)}
         <small>
@@ -104,7 +117,7 @@ function OrderDetail({ o, close }: { o: Order; close: () => void }) {
             key={i}
             title={label(s, l.sku)}
             description={l.qty + ' × ' + money(l.price)}
-            icon={<ProductArt p={productOf(s, l.sku)} />}
+            icon={<ProductArt p={productOf(s, l.sku)} variant={l.sku} />}
           >
             {money(l.qty * l.price)}
           </Row>
@@ -127,7 +140,8 @@ function OrderDetail({ o, close }: { o: Order; close: () => void }) {
         )}
         {f && (
           <small>
-            Factura {f.id} · {f.void ? 'Anulada · ' : ''}Simulado · Ejemplo, sin validez fiscal
+            Factura {f.id}
+            {f.void ? ' · Anulada' : ''}
           </small>
         )}
       </div>
@@ -157,14 +171,12 @@ function OrderDetail({ o, close }: { o: Order; close: () => void }) {
         )}
         {editable && sales && <Button onClick={() => set('edit')}>Editar</Button>}
         {editable && s.role !== 'Vendedor' && o.stage === 'Pedido' && (
-          <Button onClick={() => dispatch({ type: 'emitirFactura', id: o.id }, 'Factura simulada emitida')}>
+          <Button onClick={() => dispatch({ type: 'emitirFactura', id: o.id }, 'Factura emitida')}>
             Emitir factura
           </Button>
         )}
         {sales && o.stage === 'Cotización' && (
-          <Button
-            onClick={() => dispatch({ type: 'seguimiento', id: o.id }, 'Seguimiento enviado · Simulado')}
-          >
+          <Button onClick={() => dispatch({ type: 'seguimiento', id: o.id }, 'Seguimiento enviado')}>
             <Send />
             Rescatar cotización
           </Button>
@@ -208,10 +220,7 @@ function OrderDetail({ o, close }: { o: Order; close: () => void }) {
               key={p.id}
               title={p.method + ' · ' + money(p.amount - p.change) + (p.void ? ' · Revertido' : '')}
               description={
-                short(p.at) +
-                ' · Simulado ' +
-                (p.reference || '') +
-                (p.change ? ' · Vuelto ' + money(p.change) : '')
+                short(p.at) + ' ' + (p.reference || '') + (p.change ? ' · Vuelto ' + money(p.change) : '')
               }
             />
           ))}
@@ -259,6 +268,8 @@ function OrderDetail({ o, close }: { o: Order; close: () => void }) {
 }
 function Board({ orders }: { orders: Order[] }) {
   const s = useStore(),
+    phone = usePhone(),
+    [column, select] = useRemember('embudo', 'Contacto'),
     [drag, set] = useState(''),
     [pay, choose] = useState<Order>()
   function move(id: string, stage: Stage) {
@@ -273,6 +284,15 @@ function Board({ orders }: { orders: Order[] }) {
   }
   return (
     <div className="board">
+      {phone && (
+        <div className="columns">
+          {stages.slice(0, 4).map((k) => (
+            <button key={k} aria-pressed={column === k} onClick={() => select(k)}>
+              {k}
+            </button>
+          ))}
+        </div>
+      )}
       <span className="sr-text" id="move-key">
         Con el selector enfocado, usa las flechas izquierda y derecha para mover el pedido.
       </span>
@@ -282,6 +302,8 @@ function Board({ orders }: { orders: Order[] }) {
         )
         return (
           <section
+            hidden={phone && column !== k}
+            data-stage={k}
             key={k}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
@@ -401,12 +423,19 @@ function Waitlist() {
           {w.notified ? (
             'Aviso enviado'
           ) : stock(s, w.sku) ? (
-            <Button onClick={() => dispatch({ type: 'avisarEspera', id: w.id }, 'Aviso enviado · Simulado')}>
+            <Button onClick={() => dispatch({ type: 'avisarEspera', id: w.id }, 'Aviso enviado')}>
               Avisar
             </Button>
           ) : (
-            <a className="link" href="#inventario/comprador">
-              Reponer
+            <a
+              className="link"
+              href={
+                s.role === 'Vendedor'
+                  ? '#inventario/productos/' + productOf(s, w.sku).id
+                  : '#inventario/comprador'
+              }
+            >
+              {s.role === 'Vendedor' ? 'Ver ficha' : 'Reponer'}
             </a>
           )}
         </Row>
@@ -448,6 +477,8 @@ function Waitlist() {
 }
 function Commissions() {
   const s = useStore(),
+    phone = usePhone(),
+    [max, more] = useState(20),
     [person, choose] = useState(s.role === 'Vendedor' ? 'U2' : '')
   const rows = s.commissions
     .filter((c) => (!person || c.person === person) && within(s.scope, byId(s.orders, c.order).branch))
@@ -466,27 +497,49 @@ function Commissions() {
           </Select>
         )}
       </Heading>
-      <Table
-        heads={['Pedido', 'Responsable', 'Venta', 'Nómina', 'Comisión']}
-        rows={rows.map((c) => ({
-          key: c.order,
-          cells: [
-            <a className="link" href={'#ventas/pedidos/' + c.order}>
-              {c.order}
-            </a>,
-            byId(s.people, c.person).name,
-            money(total(s, byId(s.orders, c.order))),
-            c.payroll ?? 'Pendiente',
-            <b>{money(c.amount)}</b>,
-          ],
-        }))}
-      />
+      {phone ? (
+        <>
+          <AdaptiveList
+            rows={rows.slice(0, max).map((c) => ({
+              key: c.order,
+              title: byId(s.people, c.person).name,
+              description:
+                c.order +
+                ' · ' +
+                money(total(s, byId(s.orders, c.order))) +
+                ' · ' +
+                (c.payroll ?? 'Pendiente'),
+              value: money(c.amount),
+              href: '#ventas/pedidos/' + c.order,
+            }))}
+          />
+          {rows.length > max && <Button onClick={() => more(max + 20)}>Ver más comisiones</Button>}
+        </>
+      ) : (
+        <Table
+          heads={['Pedido', 'Responsable', 'Venta', 'Nómina', 'Comisión']}
+          rows={rows.map((c) => ({
+            key: c.order,
+            cells: [
+              <a className="link" href={'#ventas/pedidos/' + c.order}>
+                {c.order}
+              </a>,
+              byId(s.people, c.person).name,
+              money(total(s, byId(s.orders, c.order))),
+              c.payroll ?? 'Pendiente',
+              <b>{money(c.amount)}</b>,
+            ],
+          }))}
+        />
+      )}
     </Card>
   )
 }
 function Orders({ tab, list }: { tab: string; list: Order[] }) {
   const s = useStore(),
-    [max, expand] = useState(30)
+    phone = usePhone(),
+    [pay, charge] = useState<Order>(),
+    [max, expand] = useRemember('ventas.max', 30)
   return (
     <Card>
       <Heading
@@ -511,71 +564,94 @@ function Orders({ tab, list }: { tab: string; list: Order[] }) {
           )}
         </strong>
       </Heading>
-      <Table
-        heads={['Cliente', 'Pedido', 'Fecha', 'Etapa', 'Sucursal', 'Importe', 'Detalle']}
-        rows={list.slice(0, max).map((o) => {
-          const c = byId(s.clients, o.client),
-            href = '#ventas/pedidos/' + o.id
-          return {
+      {pay && <PayForm o={pay} close={() => charge(undefined)} />}
+      {phone ? (
+        <AdaptiveList
+          rows={list.slice(0, max).map((o) => ({
             key: o.id,
-            cells: [
-              <a className="row" href={href}>
-                <Avatar name={c.name} />
-                <strong>{c.name}</strong>
-              </a>,
-              o.id,
-              short(o.paidAt ?? o.at),
-              status(o),
-              o.branch,
-              <b>{money(tab === 'pendientes' ? due(s, o) : total(s, o))}</b>,
-              <span className="row end">
-                {tab === 'cotizaciones' &&
-                  s.role !== 'Contador' &&
-                  (o.followUp ? (
-                    <Badge>Contactado</Badge>
-                  ) : (
-                    <Button
-                      tone="ghost"
-                      onClick={() => dispatch({ type: 'seguimiento', id: o.id }, 'Mensaje simulado enviado')}
-                    >
-                      <Send />
-                      Rescatar
-                    </Button>
-                  ))}
-                <a className="link" aria-label={'Ver ' + o.id} href={href}>
-                  Ver <ArrowUpRight />
-                </a>
-              </span>,
-            ],
-          }
-        })}
-      />
+            href: '#ventas/pedidos/' + o.id,
+            title: byId(s.clients, o.client).name,
+            description: o.id + ' · ' + short(o.at),
+            value: (
+              <>
+                {money(tab === 'pendientes' ? due(s, o) : total(s, o))}
+                <small>{o.stage}</small>
+              </>
+            ),
+            action:
+              o.stage === 'Pedido' && due(s, o) > 0
+                ? { label: 'Cobrar', onAction: () => charge(o) }
+                : tab === 'cotizaciones' && !o.followUp && s.role !== 'Contador'
+                  ? {
+                      label: 'Rescatar',
+                      onAction: () => dispatch({ type: 'seguimiento', id: o.id }, 'Mensaje enviado'),
+                    }
+                  : undefined,
+          }))}
+        />
+      ) : (
+        <Table
+          heads={['Cliente', 'Pedido', 'Fecha', 'Etapa', 'Sucursal', 'Importe', 'Detalle']}
+          rows={list.slice(0, max).map((o) => {
+            const c = byId(s.clients, o.client),
+              href = '#ventas/pedidos/' + o.id
+            return {
+              key: o.id,
+              cells: [
+                <a className="row" href={href}>
+                  <Avatar name={c.name} />
+                  <strong>{c.name}</strong>
+                </a>,
+                o.id,
+                short(o.paidAt ?? o.at),
+                status(o),
+                o.branch,
+                <b>{money(tab === 'pendientes' ? due(s, o) : total(s, o))}</b>,
+                <span className="row end">
+                  {tab === 'cotizaciones' &&
+                    s.role !== 'Contador' &&
+                    (o.followUp ? (
+                      <Badge>Contactado</Badge>
+                    ) : (
+                      <Button
+                        tone="ghost"
+                        onClick={() => dispatch({ type: 'seguimiento', id: o.id }, 'Mensaje enviado')}
+                      >
+                        <Send />
+                        Rescatar
+                      </Button>
+                    ))}
+                  <a className="link" aria-label={'Ver ' + o.id} href={href}>
+                    Ver <ArrowUpRight />
+                  </a>
+                </span>,
+              ],
+            }
+          })}
+        />
+      )}
       {max < list.length && <Button onClick={() => expand(max + 30)}>Ver más pedidos</Button>}
     </Card>
-  )
-}
-function filtered(s: State, tab: string, q: string, stage: string) {
-  return scoped(s, s.orders).filter(
-    (o) =>
-      matches(q, o.id, byId(s.clients, o.client).name, ...o.lines.map((l) => label(s, l.sku))) &&
-      (!stage || o.stage === stage) &&
-      (tab === 'hoy'
-        ? o.stage === 'Pagado' && dateKey(o.paidAt!) === dateKey(s.now)
-        : tab === 'cotizaciones'
-          ? o.stage === 'Cotización'
-          : tab === 'pendientes'
-            ? o.stage === 'Pedido' && invoice(s, o)
-            : true),
   )
 }
 export default function Sales() {
   const s = useStore(),
     [, section, id] = useRoute(),
     tab = section === 'nuevo' || !section ? (s.role === 'Contador' ? 'pedidos' : 'embudo') : section
-  const [q, write] = useState(''),
-    [stage, set] = useState(''),
+  const [q, write] = useRemember('ventas.q.' + s.role, ''),
+    [stage, set] = useRemember('ventas.stage.' + s.role, ''),
+    phone = usePhone(),
+    [filters, setFilters] = useState(false),
     [creating, show] = useState(false)
-  const list = filtered(s, tab, q, tab === 'pedidos' ? stage : '')
+  const selector = (
+    <Select aria-label="Etapa" value={stage} onChange={(e) => set(e.target.value)}>
+      <option value="">Todas las etapas</option>
+      {stages.map((k) => (
+        <option key={k}>{k}</option>
+      ))}
+    </Select>
+  )
+  const list = filteredOrders(s, tab, q, tab === 'pedidos' ? stage : '')
   const detail = s.orders.find((o) => o.id === id)
   const options = Object.fromEntries(
     Object.entries(tabs).filter(
@@ -587,7 +663,15 @@ export default function Sales() {
   )
   return (
     <div className="sales">
-      <Header title="Ventas" subtitle="Del primer contacto a la recompra">
+      <Header
+        title="Ventas"
+        subtitle={
+          phone
+            ? scoped(s, s.orders).filter((o) => o.stage === 'Pagado' && dateKey(o.paidAt!) === dateKey(s.now))
+                .length + ' ventas hoy'
+            : 'Del primer contacto a la recompra'
+        }
+      >
         {s.role !== 'Contador' && (
           <Button tone="primary" onClick={() => show(true)}>
             <Plus />
@@ -605,15 +689,30 @@ export default function Sales() {
       ) : (
         <div className="stack">
           <div className="spread">
-            <Filter placeholder="Cliente, pedido o producto" value={q} onChange={write} />
-            {tab === 'pedidos' && (
-              <Select aria-label="Etapa" value={stage} onChange={(e) => set(e.target.value)}>
-                <option value="">Todas las etapas</option>
-                {stages.map((k) => (
-                  <option key={k}>{k}</option>
-                ))}
-              </Select>
-            )}
+            <Filter
+              placeholder={phone ? 'Buscar pedidos' : 'Cliente, pedido o producto'}
+              value={q}
+              onChange={write}
+            />
+            {tab === 'pedidos' &&
+              (phone ? (
+                <>
+                  <IconButton label="Filtrar por etapa" onClick={() => setFilters(true)}>
+                    <SlidersHorizontal />
+                    {stage && <i className="dot" />}
+                  </IconButton>
+                  {filters && (
+                    <Modal title="Filtrar pedidos" close={() => setFilters(false)}>
+                      {selector}
+                      <Button tone="primary" onClick={() => setFilters(false)}>
+                        Ver pedidos
+                      </Button>
+                    </Modal>
+                  )}
+                </>
+              ) : (
+                selector
+              ))}
             {tab === 'embudo' && open.length > 0 && (
               <a className="link" href="#ventas/cotizaciones">
                 <Clock3 />
@@ -634,13 +733,14 @@ export default function Sales() {
           )}
         </div>
       )}
-      {detail && <OrderDetail key={detail.id} o={detail} close={() => go('ventas', 'pedidos')} />}
+      {detail && <OrderDetail key={detail.id} o={detail} close={() => back('ventas/pedidos')} />}
       {(creating || section === 'nuevo') && s.role !== 'Contador' && (
         <OrderForm
+          routed={section === 'nuevo'}
           stage={tab === 'cotizaciones' ? 'Cotización' : 'Pedido'}
           close={() => {
             show(false)
-            if (section === 'nuevo') go('ventas', 'embudo')
+            if (section === 'nuevo') back('ventas/embudo')
           }}
         />
       )}
