@@ -7,7 +7,11 @@ import { due, invoice } from '../src/core/selectors'
 import { readChat, leaks, collectable, readiness, status, taxes } from '../src/modules/facturacion/logic'
 const s = seed(Date.parse('2026-12-25T15:30:00-04:00'))
 test('Facturación · el mensaje se convierte en líneas con talla y método', () => {
-  const r = readChat(s, s.clients.find((c) => c.id === 'C0')!, 'Quiero 2 camisas de rayas talla M y una falda midi en S. Pago por Pago Móvil.')
+  const r = readChat(
+    s,
+    s.clients.find((c) => c.id === 'C0')!,
+    'Quiero 2 camisas de rayas talla M y una falda midi en S. Pago por Pago Móvil.',
+  )
   assert.equal(r.lines.length, 2)
   assert.equal(r.lines[0].qty, 2)
   assert.match(r.lines[0].sku, /:M /)

@@ -168,7 +168,11 @@ export function receiptStatus(s: State, ref: string, client: string) {
 
 /** Producto que mejor responde a lo que la persona eligió. Prefiere lo disponible en su talla. */
 export function matchMagnet(s: State, m: Magnet, answers: string[]) {
-  const size = answers.find((a) => /^(xs|s|m|l|xl|xxl)$/i.test(a.trim()))?.trim().toUpperCase() ?? '',
+  const size =
+      answers
+        .find((a) => /^(xs|s|m|l|xl|xxl)$/i.test(a.trim()))
+        ?.trim()
+        .toUpperCase() ?? '',
     words = answers.map(normalize)
   const free = (p: Product) =>
     sum(p.variants, (v) => (!size || v.split(' · ')[0] === size ? Math.max(0, stock(s, p.id + ':' + v)) : 0))
@@ -183,5 +187,10 @@ export function matchMagnet(s: State, m: Magnet, answers: string[]) {
     .filter((x) => x.fit)
     .sort((a, b) => b.fit - a.fit || +(b.n > 0) - +(a.n > 0))
   const p = m.product ? byId(s.products, m.product) : (ranked[0]?.p ?? s.products[0])
-  return { p, size, available: free(p), sku: p.id + ':' + (p.variants.find((v) => v.split(' · ')[0] === size) ?? p.variants[0]) }
+  return {
+    p,
+    size,
+    available: free(p),
+    sku: p.id + ':' + (p.variants.find((v) => v.split(' · ')[0] === size) ?? p.variants[0]),
+  }
 }

@@ -61,7 +61,9 @@ export function clock(s: State): { ready: Turn[]; soon: Turn[] } {
     // Si ya se avisó por su compra más reciente, los avisos viejos no vuelven a aparecer.
     if (!r || r.sent) continue
     const order = history.find((o) => o.id === r.order)!,
-      products = s.reminders.filter((x) => x.order === r.order && !x.sent && (x.due <= s.now) === (r.due <= s.now)).map((x) => x.product),
+      products = s.reminders
+        .filter((x) => x.order === r.order && !x.sent && x.due <= s.now === r.due <= s.now)
+        .map((x) => x.product),
       turn = {
         client,
         order: r.order,
@@ -76,7 +78,10 @@ export function clock(s: State): { ready: Turn[]; soon: Turn[] } {
     if (r.due <= s.now && days(s.now, turn.last) >= 10) ready.push(turn)
     else if (r.due > s.now) soon.push(turn)
   }
-  return { ready: ready.sort((a, b) => b.value - a.value || a.due - b.due), soon: soon.sort((a, b) => a.due - b.due) }
+  return {
+    ready: ready.sort((a, b) => b.value - a.value || a.due - b.due),
+    soon: soon.sort((a, b) => a.due - b.due),
+  }
 }
 export const reminderText = (s: State, t: Turn) =>
   '¿Te gustaría repetir tu compra de ' + t.products.map((p) => byId(s.products, p).name).join(', ') + '?'
@@ -88,7 +93,10 @@ export const canRepeat = (s: State, order: string) =>
 /** Ritmo propio de cada cliente y si se está alejando. */
 export function rhythm(s: State, id: string) {
   const h = purchaseHistory(s, id),
-    gaps = h.slice(1).map((o, i) => days(h[i].paidAt!, o.paidAt!)).filter((n) => n > 0),
+    gaps = h
+      .slice(1)
+      .map((o, i) => days(h[i].paidAt!, o.paidAt!))
+      .filter((n) => n > 0),
     every = gaps.length > 1 ? Math.max(7, middle(gaps)) : undefined,
     since = h.length ? days(s.now, h[0].paidAt!) : undefined
   return { count: h.length, every, since, last: h[0], late: !!every && since! > Math.max(30, every * 1.8) }
@@ -104,7 +112,13 @@ export function customers(s: State) {
 }
 export const leaving = (s: State) => customers(s).filter((x) => x.late && x.c.consent)
 
-export const groups = ['Con permiso', 'Frecuentes', 'Compraron una vez', 'Se están alejando', 'Compraron la categoría'] as const
+export const groups = [
+  'Con permiso',
+  'Frecuentes',
+  'Compraron una vez',
+  'Se están alejando',
+  'Compraron la categoría',
+] as const
 export type Group = (typeof groups)[number]
 export function members(s: State, g: Group, category = '') {
   const all = customers(s).filter((x) => x.c.consent)
@@ -133,7 +147,12 @@ export function outcome(s: State, p: Promo) {
         (o) => o.stage === 'Pagado' && ids.includes(o.client) && o.paidAt! > p.sent! && o.paidAt! <= end,
       )
       const buyers = new Set(orders.map((o) => o.client)).size
-      return { people: ids.length, buyers, rate: ids.length ? buyers / ids.length : 0, money: sum(orders, (o) => total(s, o)) }
+      return {
+        people: ids.length,
+        buyers,
+        rate: ids.length ? buyers / ids.length : 0,
+        money: sum(orders, (o) => total(s, o)),
+      }
     },
     sent = look(p.clients.filter((c) => !p.control.includes(c))),
     control = look(p.control),
@@ -163,7 +182,11 @@ export function play(s: State) {
   const options = [
     slow && {
       title: 'Mueve ' + slow.p.name,
-      why: slow.units + ' unidades quietas. Son ' + money(slow.units * slow.p.cost) + ' de tu caja en el estante.',
+      why:
+        slow.units +
+        ' unidades quietas. Son ' +
+        money(slow.units * slow.p.cost) +
+        ' de tu caja en el estante.',
       money: slow.units * slow.p.cost,
       name: 'Semana de ' + slow.p.name,
       text: slow.p.name + ' te espera a ' + money(slow.p.price) + '. ¿Te apartamos tu talla?',
@@ -172,7 +195,8 @@ export function play(s: State) {
     },
     late.length > 2 && {
       title: 'Trae de vuelta a ' + late.length + ' clientes',
-      why: 'Pasaron su ritmo normal de compra. Juntos te han comprado ' + money(sum(late, (x) => x.value)) + '.',
+      why:
+        'Pasaron su ritmo normal de compra. Juntos te han comprado ' + money(sum(late, (x) => x.value)) + '.',
       money: sum(late, (x) => x.average),
       name: 'Te extrañamos',
       text: 'Hace días que no te vemos. Tenemos piezas nuevas en tu talla. ¿Te mando fotos?',
@@ -208,18 +232,78 @@ function easter(y: number) {
   return Date.UTC(y, Math.floor(n / 31) - 1, (n % 31) + 1)
 }
 const ideas: [string, (y: number) => number, string, string][] = [
-  ['Día de Reyes', (y) => Date.UTC(y, 0, 6), 'Regalos pequeños y cambios de talla de diciembre.', 'Reyes en la tienda: regalos listos para llevar.'],
-  ['San Valentín', (y) => Date.UTC(y, 1, 14), 'Regalos en pareja y empaque listo.', '¿Ya tienes el regalo? Te ayudamos a elegir su talla.'],
-  ['Carnaval', (y) => easter(y) - 47 * 864e5, 'Ropa fresca para viajar.', 'Prepara tu maleta de Carnaval con prendas frescas.'],
-  ['Semana Santa', (y) => easter(y) - 3 * 864e5, 'Lino, vestidos y prendas de playa.', 'Lino y vestidos frescos para tus días libres.'],
-  ['Día de la Madre', (y) => nth(y, 5, 0, 2), 'La fecha más fuerte del semestre. Reponer con tiempo.', 'Mamá se merece estrenar. Apartamos tu regalo hoy.'],
-  ['Día del Padre', (y) => nth(y, 6, 0, 3), 'Camisas y pantalones.', 'Una camisa que sí va a usar. Elige la de papá.'],
-  ['Día del Niño', (y) => nth(y, 7, 0, 3), 'Salidas en familia.', 'Este domingo se sale en familia. Ven a estrenar.'],
-  ['Regreso a clases', (y) => Date.UTC(y, 8, 15), 'Básicos y uniformes de oficina.', 'Vuelve la rutina: básicos que combinan con todo.'],
-  ['Feria de la Chinita', (y) => Date.UTC(y, 10, 18), 'Envíos al Zulia.', 'Estrena para la Feria. Hacemos envíos al Zulia.'],
-  ['Viernes negro', (y) => nth(y, 11, 5, 4), 'Mover lo quieto sin tocar lo que ya se vende.', 'Solo este viernes: precios especiales en piezas seleccionadas.'],
-  ['Navidad', (y) => Date.UTC(y, 11, 25), 'Estrenos del 24 y regalos.', 'El estreno del 24 ya está en la tienda.'],
-  ['Fin de año', (y) => Date.UTC(y, 11, 31), 'Estrenos del 31 y prendas claras.', '¿Qué te pones el 31? Te apartamos tu talla.'],
+  [
+    'Día de Reyes',
+    (y) => Date.UTC(y, 0, 6),
+    'Regalos pequeños y cambios de talla de diciembre.',
+    'Reyes en la tienda: regalos listos para llevar.',
+  ],
+  [
+    'San Valentín',
+    (y) => Date.UTC(y, 1, 14),
+    'Regalos en pareja y empaque listo.',
+    '¿Ya tienes el regalo? Te ayudamos a elegir su talla.',
+  ],
+  [
+    'Carnaval',
+    (y) => easter(y) - 47 * 864e5,
+    'Ropa fresca para viajar.',
+    'Prepara tu maleta de Carnaval con prendas frescas.',
+  ],
+  [
+    'Semana Santa',
+    (y) => easter(y) - 3 * 864e5,
+    'Lino, vestidos y prendas de playa.',
+    'Lino y vestidos frescos para tus días libres.',
+  ],
+  [
+    'Día de la Madre',
+    (y) => nth(y, 5, 0, 2),
+    'La fecha más fuerte del semestre. Reponer con tiempo.',
+    'Mamá se merece estrenar. Apartamos tu regalo hoy.',
+  ],
+  [
+    'Día del Padre',
+    (y) => nth(y, 6, 0, 3),
+    'Camisas y pantalones.',
+    'Una camisa que sí va a usar. Elige la de papá.',
+  ],
+  [
+    'Día del Niño',
+    (y) => nth(y, 7, 0, 3),
+    'Salidas en familia.',
+    'Este domingo se sale en familia. Ven a estrenar.',
+  ],
+  [
+    'Regreso a clases',
+    (y) => Date.UTC(y, 8, 15),
+    'Básicos y uniformes de oficina.',
+    'Vuelve la rutina: básicos que combinan con todo.',
+  ],
+  [
+    'Feria de la Chinita',
+    (y) => Date.UTC(y, 10, 18),
+    'Envíos al Zulia.',
+    'Estrena para la Feria. Hacemos envíos al Zulia.',
+  ],
+  [
+    'Viernes negro',
+    (y) => nth(y, 11, 5, 4),
+    'Mover lo quieto sin tocar lo que ya se vende.',
+    'Solo este viernes: precios especiales en piezas seleccionadas.',
+  ],
+  [
+    'Navidad',
+    (y) => Date.UTC(y, 11, 25),
+    'Estrenos del 24 y regalos.',
+    'El estreno del 24 ya está en la tienda.',
+  ],
+  [
+    'Fin de año',
+    (y) => Date.UTC(y, 11, 31),
+    'Estrenos del 31 y prendas claras.',
+    '¿Qué te pones el 31? Te apartamos tu talla.',
+  ],
 ]
 /** Próximas fechas de venta en Venezuela. Las móviles se calculan cada año. */
 export function calendar(s: State) {
@@ -230,7 +314,11 @@ export function calendar(s: State) {
     .filter((d) => d.at >= today)
     .sort((a, b) => a.at - b.at)
     .slice(0, 12)
-    .map((d) => ({ ...d, left: Math.round((d.at - today) / 864e5), prepare: Math.round((d.at - today) / 864e5) - 21 }))
+    .map((d) => ({
+      ...d,
+      left: Math.round((d.at - today) / 864e5),
+      prepare: Math.round((d.at - today) / 864e5) - 21,
+    }))
 }
 
 export interface Affiliate {
@@ -240,11 +328,19 @@ export interface Affiliate {
 }
 export const sourceOf = (code: string) => 'Referido ' + code
 export function affiliate(s: State, a: Affiliate) {
-  const orders = s.orders.filter((o) => o.stage === 'Pagado' && o.source === sourceOf(a.code) && o.client !== a.client),
+  const orders = s.orders.filter(
+      (o) => o.stage === 'Pagado' && o.source === sourceOf(a.code) && o.client !== a.client,
+    ),
     paid = (id: string) => s.credits.some((c) => c.client === a.client && c.reason === 'Referido ' + id),
     pending = orders.filter((o) => !paid(o.id)),
     due = (l: typeof orders) => sum(l, (o) => Math.round((total(s, o) * a.percent) / 100))
-  return { orders, pending, money: sum(orders, (o) => total(s, o)), due: due(pending), earned: due(orders.filter((o) => paid(o.id))) }
+  return {
+    orders,
+    pending,
+    money: sum(orders, (o) => total(s, o)),
+    due: due(pending),
+    earned: due(orders.filter((o) => paid(o.id))),
+  }
 }
 export interface Refill {
   id: string

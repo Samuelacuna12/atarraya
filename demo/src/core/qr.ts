@@ -1,7 +1,19 @@
 // Código QR en modo byte, corrección media, versiones 1 a 10.
 const ecc = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26]
 const blocks = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5]
-const align = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]]
+const align = [
+  [],
+  [],
+  [6, 18],
+  [6, 22],
+  [6, 26],
+  [6, 30],
+  [6, 34],
+  [6, 22, 38],
+  [6, 24, 42],
+  [6, 26, 46],
+  [6, 28, 50],
+]
 function raw(v: number) {
   let n = (16 * v + 128) * v + 64
   if (v >= 2) {
@@ -94,7 +106,8 @@ export function qr(text: string): boolean[][] {
     for (let y = -4; y <= 4; y++)
       for (let x = -4; x <= 4; x++) {
         const d = Math.max(Math.abs(x), Math.abs(y))
-        if (cx + x >= 0 && cx + x < size && cy + y >= 0 && cy + y < size) set(cx + x, cy + y, d !== 2 && d !== 4)
+        if (cx + x >= 0 && cx + x < size && cy + y >= 0 && cy + y < size)
+          set(cx + x, cy + y, d !== 2 && d !== 4)
       }
   const spots = align[v],
     last = spots.length - 1
@@ -146,7 +159,8 @@ export function qr(text: string): boolean[][] {
       }
   }
   // Máscara 0, válida para cualquier lector.
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fixed[y][x] && (x + y) % 2 === 0) m[y][x] = !m[y][x]
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) if (!fixed[y][x] && (x + y) % 2 === 0) m[y][x] = !m[y][x]
   return m
 }
 export const qrPath = (text: string) =>

@@ -18,7 +18,14 @@ test('Captación · cada resultado usa precio y existencia reales', () => {
 test('Captación · el filtro amable guarda el contacto sin crear trabajo', () => {
   const live = run(s, { type: 'guardar', collection: 'magnets', value: { ...I2, live: true } })
   const send = (answer: string) =>
-    run(live, { type: 'responderIman', id: 'I2', name: 'Karina Peña', phone: '04145552839', answers: ['3', answer], consent: true })
+    run(live, {
+      type: 'responderIman',
+      id: 'I2',
+      name: 'Karina Peña',
+      phone: '04145552839',
+      answers: ['3', answer],
+      consent: true,
+    })
   assert.equal(send('Este mes').tasks.length, live.tasks.length + 1)
   const later = send('Solo estoy mirando')
   assert.equal(later.tasks.length, live.tasks.length)
@@ -38,7 +45,14 @@ test('Captación · detector de falsos y borradores válidos', () => {
   }
 })
 test('Captación · el doctor señala primero a quien espera respuesta', () => {
-  const x = run(s, { type: 'responderIman', id: 'I1', name: 'Karina Peña', phone: '04145552839', answers: ['Vestidos', 'M'], consent: true })
+  const x = run(s, {
+    type: 'responderIman',
+    id: 'I1',
+    name: 'Karina Peña',
+    phone: '04145552839',
+    answers: ['Vestidos', 'M'],
+    consent: true,
+  })
   assert.equal(L.doctor(x).step, 2)
   assert.equal(L.doctor(x).href, '#crm/bandeja/' + x.leads[0].client)
 })

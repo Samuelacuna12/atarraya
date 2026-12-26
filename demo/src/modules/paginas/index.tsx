@@ -77,7 +77,11 @@ import { PageView } from './PageView'
 import './paginas.css'
 
 const linkFor = (id: string, profile = '') =>
-  location.origin + location.pathname + '#paginas/publico/' + id + (profile ? '/' + encodeURIComponent(profile) : '')
+  location.origin +
+  location.pathname +
+  '#paginas/publico/' +
+  id +
+  (profile ? '/' + encodeURIComponent(profile) : '')
 const samples = [
   'Quiero vender la blusa nube. Es fresca, no se arruga y combina con todo. Ideal para la oficina. Hacemos envíos en Valencia el mismo día.',
   'Tenemos el vestido sol, se seca rápido, tiene bolsillos y es perfecto para la playa. Se puede retirar en cualquiera de las dos tiendas.',
@@ -198,7 +202,12 @@ function List() {
             n = stats(s, p.id)
           return (
             <article key={p.id} className="pgs-item">
-              <a href={'#paginas/editar/' + p.id} className="pgs-thumb" aria-label={'Editar ' + p.name} tabIndex={-1}>
+              <a
+                href={'#paginas/editar/' + p.id}
+                className="pgs-thumb"
+                aria-label={'Editar ' + p.name}
+                tabIndex={-1}
+              >
                 <div inert>
                   <PageView page={p} preview />
                 </div>
@@ -266,7 +275,10 @@ function Share({ page, close }: { page: Page; close: () => void }) {
         <Copy />
         Copiar enlace
       </Button>
-      <a className="btn" href={'#paginas/publico/' + page.id + (profile ? '/' + encodeURIComponent(profile) : '')}>
+      <a
+        className="btn"
+        href={'#paginas/publico/' + page.id + (profile ? '/' + encodeURIComponent(profile) : '')}
+      >
         <Eye />
         Abrir como cliente
       </a>
@@ -307,7 +319,12 @@ function Editor({ saved }: { saved: Page }) {
   const sections = (value: typeof list, merge?: string) => edit({ sections: value }, merge)
   function save(live = page.live) {
     const value = toSave({ ...page, live })
-    if (!dispatch({ type: 'guardar', collection: 'pages', value }, live && !saved.live ? 'Tu página está publicada' : 'Página guardada'))
+    if (
+      !dispatch(
+        { type: 'guardar', collection: 'pages', value },
+        live && !saved.live ? 'Tu página está publicada' : 'Página guardada',
+      )
+    )
       return false
     setPast([value])
     move(0)
@@ -321,7 +338,13 @@ function Editor({ saved }: { saved: Page }) {
   }
   const view = (
     <div className={'pgs-stage ' + size}>
-      <PageView page={forProfile(page, versions.find((v) => v.profile === who))} preview />
+      <PageView
+        page={forProfile(
+          page,
+          versions.find((v) => v.profile === who),
+        )}
+        preview
+      />
     </div>
   )
   const tools = {
@@ -348,14 +371,22 @@ function Editor({ saved }: { saved: Page }) {
         {list.map((x, i) => (
           <div className="pgs-section" key={x.id}>
             <div className="spread">
-              <button className="grow" aria-expanded={open === x.id} onClick={() => unfold(open === x.id ? '' : x.id)}>
+              <button
+                className="grow"
+                aria-expanded={open === x.id}
+                onClick={() => unfold(open === x.id ? '' : x.id)}
+              >
                 <small>{x.kind}</small>
                 <b>{x.title || 'Sin título'}</b>
               </button>
               <IconButton label={'Subir ' + x.kind} disabled={!i} onClick={() => shift(i, -1)}>
                 <ArrowUp />
               </IconButton>
-              <IconButton label={'Bajar ' + x.kind} disabled={i === list.length - 1} onClick={() => shift(i, 1)}>
+              <IconButton
+                label={'Bajar ' + x.kind}
+                disabled={i === list.length - 1}
+                onClick={() => shift(i, 1)}
+              >
                 <ArrowDown />
               </IconButton>
             </div>
@@ -390,7 +421,9 @@ function Editor({ saved }: { saved: Page }) {
                     />
                   </label>
                 )}
-                {x.kind === 'Opiniones' && <small>Muestra las reseñas reales de cuatro y cinco estrellas de Google.</small>}
+                {x.kind === 'Opiniones' && (
+                  <small>Muestra las reseñas reales de cuatro y cinco estrellas de Google.</small>
+                )}
                 {list.length > 1 && (
                   <Button tone="danger" onClick={() => sections(list.filter((y) => y.id !== x.id))}>
                     <Trash2 />
@@ -419,13 +452,26 @@ function Editor({ saved }: { saved: Page }) {
     ),
     diseno: (
       <div className="stack">
-        <Field label="Nombre interno" value={page.name} onChange={(e) => edit({ name: e.target.value }, 'nombre')} />
-        <ProductPicker label="Producto que vende" value={page.product} onChange={(e) => edit({ product: e.target.value })} />
+        <Field
+          label="Nombre interno"
+          value={page.name}
+          onChange={(e) => edit({ name: e.target.value }, 'nombre')}
+        />
+        <ProductPicker
+          label="Producto que vende"
+          value={page.product}
+          onChange={(e) => edit({ product: e.target.value })}
+        />
         <div>
           <b>Fondo</b>
           <div className="pgs-themes">
             {themes.map((t) => (
-              <button key={t} className={'pg-' + t.toLowerCase()} aria-pressed={(page.theme ?? 'Claro') === t} onClick={() => edit({ theme: t })}>
+              <button
+                key={t}
+                className={'pg-' + t.toLowerCase()}
+                aria-pressed={(page.theme ?? 'Claro') === t}
+                onClick={() => edit({ theme: t })}
+              >
                 {t}
               </button>
             ))}
@@ -438,7 +484,12 @@ function Editor({ saved }: { saved: Page }) {
               Prenda
             </button>
             {library(s, 'paginas').map((a) => (
-              <button key={a.id} aria-pressed={page.asset === a.id} aria-label={a.name} onClick={() => edit({ asset: a.id })}>
+              <button
+                key={a.id}
+                aria-pressed={page.asset === a.id}
+                aria-label={a.name}
+                onClick={() => edit({ asset: a.id })}
+              >
                 <PieceView piece={pieceOf(s, a)} format={a.format} scale={0.2} />
               </button>
             ))}
@@ -513,7 +564,9 @@ function Editor({ saved }: { saved: Page }) {
         <Modal title="Revisión antes de publicar" close={() => check(false)}>
           {checks.map((c) => (
             <div className="pgs-check" key={c.title}>
-              <span className={'tile ' + (c.ok ? '' : c.stop ? 'rose' : 'amber')}>{c.ok ? <Check /> : <CircleAlert />}</span>
+              <span className={'tile ' + (c.ok ? '' : c.stop ? 'rose' : 'amber')}>
+                {c.ok ? <Check /> : <CircleAlert />}
+              </span>
               <span>
                 <b>{c.title}</b>
                 {!c.ok && <small>{c.help}</small>}
@@ -584,7 +637,12 @@ function Versions({ page, who, see }: { page: Page; who: string; see: (p: string
         <Modal title="Nueva versión" close={() => add(false)}>
           <form
             onSubmit={submit((d) => {
-              const v: Version = { page: page.id, profile: str(d, 'profile'), title: str(d, 'title'), text: str(d, 'text') }
+              const v: Version = {
+                page: page.id,
+                profile: str(d, 'profile'),
+                title: str(d, 'title'),
+                text: str(d, 'text'),
+              }
               if (
                 setExtra(
                   'paginas',
@@ -598,7 +656,13 @@ function Versions({ page, who, see }: { page: Page; who: string; see: (p: string
               }
             })}
           >
-            <Field label="Tipo de cliente" name="profile" required list="perfiles" placeholder="Clientes frecuentes" />
+            <Field
+              label="Tipo de cliente"
+              name="profile"
+              required
+              list="perfiles"
+              placeholder="Clientes frecuentes"
+            />
             <datalist id="perfiles">
               {['Clientes frecuentes', 'Primera compra', 'Mayoristas', 'Para regalar'].map((x) => (
                 <option key={x} value={x} />
@@ -628,8 +692,16 @@ function Results() {
       <Metrics
         items={[
           { label: 'Visitas', value: visits },
-          { label: 'Pedidos', value: orders, hint: visits ? rate(Math.round((orders * 1000) / visits) / 10) + ' de las visitas' : '' },
-          { label: 'Vendido', value: money(add((n) => n.money)), hint: add((n) => n.paid) + ' pedidos pagados' },
+          {
+            label: 'Pedidos',
+            value: orders,
+            hint: visits ? rate(Math.round((orders * 1000) / visits) / 10) + ' de las visitas' : '',
+          },
+          {
+            label: 'Vendido',
+            value: money(add((n) => n.money)),
+            hint: add((n) => n.paid) + ' pedidos pagados',
+          },
         ]}
       />
       <Card>
@@ -695,7 +767,12 @@ function Public({ id, profile }: { id: string; profile: string }) {
     }
   }, [])
   return page?.live ? (
-    <PageView page={forProfile(page, versionsOf(s, id).find((v) => v.profile === profile))} />
+    <PageView
+      page={forProfile(
+        page,
+        versionsOf(s, id).find((v) => v.profile === profile),
+      )}
+    />
   ) : (
     <Empty title="Esta página no está disponible">Escribe a la tienda y te ayudamos.</Empty>
   )
@@ -716,7 +793,11 @@ export default function Pages() {
     <div className="pgs">
       <Header
         title="Páginas de venta"
-        subtitle={phone ? s.pages.filter((p) => p.live).length + ' publicadas' : 'Una página por producto, conectada a tu inventario'}
+        subtitle={
+          phone
+            ? s.pages.filter((p) => p.live).length + ' publicadas'
+            : 'Una página por producto, conectada a tu inventario'
+        }
       />
       <Tabs
         active={tab === 'resultados' ? 'paginas/resultados' : 'paginas'}

@@ -28,10 +28,23 @@ export const section = (kind: SectionKind, title = blank[kind][0], text = blank[
   text,
 })
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
-const clean = (t: string) => cap(t.trim().replace(/^(y|que|es|son)\s+/i, '').replace(/[.,;\s]+$/, ''))
+const clean = (t: string) =>
+  cap(
+    t
+      .trim()
+      .replace(/^(y|que|es|son)\s+/i, '')
+      .replace(/[.,;\s]+$/, ''),
+  )
 const stem = (w: string) => (w.length > 3 ? w.replace(/(es|s)$/, '') : w)
 export function findProduct(s: State, text: string): Product | undefined {
-  const q = ' ' + normalize(text).replace(/[^a-z0-9ñ ]/g, ' ').split(/\s+/).map(stem).join(' ') + ' '
+  const q =
+    ' ' +
+    normalize(text)
+      .replace(/[^a-z0-9ñ ]/g, ' ')
+      .split(/\s+/)
+      .map(stem)
+      .join(' ') +
+    ' '
   const rank = (p: Product) => {
     const words = normalize(p.name).split(' ').map(stem)
     return q.includes(' ' + words.join(' ') + ' ')
@@ -77,10 +90,17 @@ export function compose(s: State, text: string): Omit<Page, 'id'> {
       section(
         'Beneficios',
         undefined,
-        (benefits.length > 1 ? benefits : ['Tallas ' + sizesOf(p).join(', '), 'Pruébatela en la tienda']).join('\n'),
+        (benefits.length > 1
+          ? benefits
+          : ['Tallas ' + sizesOf(p).join(', '), 'Pruébatela en la tienda']
+        ).join('\n'),
       ),
       ...(s.reviews.some((r) => r.stars >= 4) ? [section('Opiniones')] : []),
-      section('Entrega', undefined, delivery.length ? delivery.map((t) => clean(t) + '.').join(' ') : undefined),
+      section(
+        'Entrega',
+        undefined,
+        delivery.length ? delivery.map((t) => clean(t) + '.').join(' ') : undefined,
+      ),
       section('Preguntas'),
     ]
   return {
@@ -121,12 +141,17 @@ export function converse(s: State, page: Page, text: string): { page?: Page; rep
     kind = kindIn(q),
     at = kind ? list.findIndex((x) => x.kind === kind) : -1
   if (/noche|oscur|negr/.test(q)) return { page: { ...page, theme: 'Noche' }, reply: 'Puse el fondo oscuro.' }
-  if (/arena|beige|calid/.test(q)) return { page: { ...page, theme: 'Arena' }, reply: 'Cambié a tonos arena.' }
-  if (/\bclar[oa]\b|blanco/.test(q)) return { page: { ...page, theme: 'Claro' }, reply: 'Volví al fondo claro.' }
+  if (/arena|beige|calid/.test(q))
+    return { page: { ...page, theme: 'Arena' }, reply: 'Cambié a tonos arena.' }
+  if (/\bclar[oa]\b|blanco/.test(q))
+    return { page: { ...page, theme: 'Claro' }, reply: 'Volví al fondo claro.' }
   if (/titulo|titular/.test(q)) {
     const value = quoted ?? text.match(/(?:por|a|:)\s+(?!la\b|el\b)?(.{4,})$/i)?.[1]
     if (value) {
-      const i = Math.max(0, list.findIndex((x) => x.kind === 'Portada'))
+      const i = Math.max(
+        0,
+        list.findIndex((x) => x.kind === 'Portada'),
+      )
       return done(
         list.map((x, j) => (j === i ? { ...x, title: cap(value.replace(/\.$/, '')) } : x)),
         'El título ahora dice «' + cap(value.replace(/\.$/, '')) + '».',
@@ -178,7 +203,13 @@ export function converse(s: State, page: Page, text: string): { page?: Page; rep
           return done(
             list.map((x, j) =>
               j === i
-                ? { ...x, text: (x.text ? x.text + (['Beneficios', 'Preguntas'].includes(target) ? '\n' : ' ') : '') + line + (target === 'Beneficios' ? '' : '.') }
+                ? {
+                    ...x,
+                    text:
+                      (x.text ? x.text + (['Beneficios', 'Preguntas'].includes(target) ? '\n' : ' ') : '') +
+                      line +
+                      (target === 'Beneficios' ? '' : '.'),
+                  }
                 : x,
             ),
             'Lo sumé en ' + target.toLowerCase() + '.',
@@ -186,14 +217,19 @@ export function converse(s: State, page: Page, text: string): { page?: Page; rep
         return done([...list, section(target, undefined, line + '.')], 'Lo agregué al final.')
       }
       if (i >= 0) return { reply: 'Ya tienes ' + target.toLowerCase() + '. Dime qué quieres que diga.' }
-      return done([...list, section(target)], 'Agregué ' + target.toLowerCase() + '. Puedes ajustar el texto.')
+      return done(
+        [...list, section(target)],
+        'Agregué ' + target.toLowerCase() + '. Puedes ajustar el texto.',
+      )
     }
   }
   const p = /producto|vende|usa|cambia/.test(q) ? findProduct(s, text) : undefined
   if (p && p.id !== page.product)
     return { page: { ...page, product: p.id }, reply: 'Ahora vende ' + p.name + ' a ' + money(p.price) + '.' }
   if (/precio|cuesta|rebaj/.test(q))
-    return { reply: 'El precio sale de tu inventario para que nunca quede viejo. Cámbialo en la ficha del producto.' }
+    return {
+      reply: 'El precio sale de tu inventario para que nunca quede viejo. Cámbialo en la ficha del producto.',
+    }
   return {
     reply:
       'Puedo cambiar el título, el fondo o el producto, y agregar, mover o quitar secciones. Prueba con «agrega preguntas» o «hazla más corta».',
@@ -206,7 +242,9 @@ export function review(s: State, page: Page): Check[] {
     p = byId(s.products, page.product),
     text = list.map((x) => x.title + ' ' + x.text).join(' '),
     q = normalize(text),
-    prices = [...text.matchAll(/\$\s?(\d+(?:[.,]\d{1,2})?)/g)].map((m) => Math.round(+m[1].replace(',', '.') * 100)),
+    prices = [...text.matchAll(/\$\s?(\d+(?:[.,]\d{1,2})?)/g)].map((m) =>
+      Math.round(+m[1].replace(',', '.') * 100),
+    ),
     wrong = prices.filter((x) => x !== p.price),
     promise = q.match(/garantizad\w*|100 ?%|el mejor|la mejor|unic[oa] en|milagr\w*|para siempre/)?.[0],
     n = Math.max(0, stock(s, p.id))
@@ -231,7 +269,11 @@ export function review(s: State, page: Page): Check[] {
         ? 'El texto dice ' + money(wrong[0]) + ' y ' + p.name + ' cuesta ' + money(p.price) + '.'
         : p.name + ' cuesta ' + money(p.price) + '.',
     },
-    { ok: n > 0, title: n ? 'Hay existencia' : 'Producto agotado', help: n ? n + ' unidades disponibles.' : 'La página ofrecerá avisar cuando vuelva.' },
+    {
+      ok: n > 0,
+      title: n ? 'Hay existencia' : 'Producto agotado',
+      help: n ? n + ' unidades disponibles.' : 'La página ofrecerá avisar cuando vuelva.',
+    },
     {
       ok: list.some((x) => x.kind === 'Entrega' && x.text.trim()),
       title: 'Explica la entrega',
@@ -240,10 +282,14 @@ export function review(s: State, page: Page): Check[] {
     {
       ok: !promise,
       title: promise ? 'Promesa por comprobar' : 'Sin promesas exageradas',
-      help: promise ? 'Dice «' + promise + '». Déjalo solo si puedes demostrarlo.' : 'El texto dice lo que puedes cumplir.',
+      help: promise
+        ? 'Dice «' + promise + '». Déjalo solo si puedes demostrarlo.'
+        : 'El texto dice lo que puedes cumplir.',
     },
     {
-      ok: list.every((x) => x.kind === 'Opiniones' || x.kind === 'Precio' || x.text.trim() || x.kind === 'Portada'),
+      ok: list.every(
+        (x) => x.kind === 'Opiniones' || x.kind === 'Precio' || x.text.trim() || x.kind === 'Portada',
+      ),
       title: 'Todas las secciones tienen contenido',
       help: 'Hay una sección vacía.',
     },
@@ -271,7 +317,10 @@ export const versionsOf = (s: State, id: string) =>
 export function forProfile(page: Page, v?: Version): Page {
   if (!v) return page
   const list = sectionsOf(page),
-    i = Math.max(0, list.findIndex((x) => x.kind === 'Portada'))
+    i = Math.max(
+      0,
+      list.findIndex((x) => x.kind === 'Portada'),
+    )
   return {
     ...page,
     sections: list.map((x, j) => (j === i ? { ...x, title: v.title || x.title, text: v.text || x.text } : x)),

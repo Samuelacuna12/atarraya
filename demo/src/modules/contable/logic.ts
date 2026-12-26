@@ -16,7 +16,12 @@ import {
   due,
 } from '../../core/selectors'
 
-export const periods = { semana: 'Últimos 7 días', mes: 'Este mes', anterior: 'Mes pasado', trimestre: 'Últimos 90 días' }
+export const periods = {
+  semana: 'Últimos 7 días',
+  mes: 'Este mes',
+  anterior: 'Mes pasado',
+  trimestre: 'Últimos 90 días',
+}
 export type Period = keyof typeof periods
 const at = (key: string) => Date.parse(key + 'T00:00:00-04:00')
 export const monthStart = (key: string) => at(key + '-01')
@@ -206,11 +211,24 @@ export function suggestions(s: State) {
       )
     if (!options.length) continue
     used.add(options[0].id)
-    out.push({ bank: b.id, entry: options[0].id, sure: options.length === 1 || normalize(options[0].memo) === normalize(b.memo) })
+    out.push({
+      bank: b.id,
+      entry: options[0].id,
+      sure: options.length === 1 || normalize(options[0].memo) === normalize(b.memo),
+    })
   }
   return out
 }
-export const categories = ['Envíos', 'Servicios', 'Alquiler', 'Empaque', 'Transporte', 'Mantenimiento', 'Publicidad', 'Otro'] as const
+export const categories = [
+  'Envíos',
+  'Servicios',
+  'Alquiler',
+  'Empaque',
+  'Transporte',
+  'Mantenimiento',
+  'Publicidad',
+  'Otro',
+] as const
 export type Category = (typeof categories)[number]
 const hints: [RegExp, Category][] = [
   [/envio|delivery|entrega|encomienda|pedido/, 'Envíos'],
@@ -224,7 +242,9 @@ const hints: [RegExp, Category][] = [
 /** Entiende un gasto dicho en palabras. Convierte bolívares con la tasa del día y deja en blanco lo que no se dijo. */
 export function readExpense(s: State, text: string, fallback: Branch) {
   const q = normalize(text)
-  const m = q.match(/(?:\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(bs\b|bolivar(?:es)?|dolar(?:es)?|usd|\$)?/)
+  const m = q.match(
+    /(?:\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(bs\b|bolivar(?:es)?|dolar(?:es)?|usd|\$)?/,
+  )
   const raw = m ? (/\.\d{3}(\D|$)/.test(m[1]) ? m[1].replaceAll('.', '') : m[1]).replace(',', '.') : ''
   const inBs = /^(bs|bolivar)/.test(m?.[2] ?? '')
   const amount = raw ? cents(inBs ? +raw / s.settings.rate : +raw) : 0
@@ -242,7 +262,9 @@ export function closing(s: State, period: string) {
   const open = s.bank.filter((b) => !b.entry && inside(b.at)).length,
     owed = s.orders.filter((o) => o.stage === 'Pedido' && inside(o.at) && due(s, o) > 0),
     pay = s.payrolls.find((p) => p.period === period),
-    bill = s.orders.filter((o) => o.stage === 'Pagado' && o.paidAt && inside(o.paidAt) && !invoice(s, o)).length
+    bill = s.orders.filter(
+      (o) => o.stage === 'Pagado' && o.paidAt && inside(o.paidAt) && !invoice(s, o),
+    ).length
   return {
     span,
     checks: [

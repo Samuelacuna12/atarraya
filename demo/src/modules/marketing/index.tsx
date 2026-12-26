@@ -121,7 +121,10 @@ function Rebuy({ open }: { open?: string }) {
     value = sum(ready, (t) => t.value),
     { best } = play(s)
   const one = (t: Turn) =>
-    sendNow([{ kind: 'Recompra', ref: t.order, title: 'Avisar a ' + t.client.name }], 'Aviso enviado a ' + first(t.client))
+    sendNow(
+      [{ kind: 'Recompra', ref: t.order, title: 'Avisar a ' + t.client.name }],
+      'Aviso enviado a ' + first(t.client),
+    )
   return (
     <div className="stack">
       <section className="mkt-clock">
@@ -297,7 +300,10 @@ function Repeat({ turn }: { turn: Turn }) {
           Enviar aviso
         </Button>
       )}
-      <small>Última compra {ago(Math.round((s.now - turn.last) / day))}. {due ? 'Le tocaba el ' : 'Le toca el '}{date(turn.due)}.</small>
+      <small>
+        Última compra {ago(Math.round((s.now - turn.last) / day))}. {due ? 'Le tocaba el ' : 'Le toca el '}
+        {date(turn.due)}.
+      </small>
     </section>
   )
 }
@@ -306,7 +312,11 @@ function Products() {
     [all, more] = useState(false),
     rows = s.products
       .map((p) => ({ p, ...learned(s, p.id) }))
-      .sort((a, b) => Math.abs((b.days ?? b.p.days) - b.p.days) - Math.abs((a.days ?? a.p.days) - a.p.days) || b.cases - a.cases)
+      .sort(
+        (a, b) =>
+          Math.abs((b.days ?? b.p.days) - b.p.days) - Math.abs((a.days ?? a.p.days) - a.p.days) ||
+          b.cases - a.cases,
+      )
   return (
     <Card>
       <Heading title="Reloj de cada producto" />
@@ -381,7 +391,9 @@ function Refills() {
         </Button>
       </Heading>
       <p className="muted">Clientes que pidieron recibir lo mismo cada cierto tiempo.</p>
-      {list.length === 0 && <Empty title="Nadie la ha activado">Ofrécela a quien siempre pide lo mismo.</Empty>}
+      {list.length === 0 && (
+        <Empty title="Nadie la ha activado">Ofrécela a quien siempre pide lo mismo.</Empty>
+      )}
       {list.map((r) => {
         const c = byId(s.clients, r.client),
           ok = stock(s, r.sku, c.branch) >= r.qty,
@@ -429,7 +441,15 @@ function Refills() {
             >
               Preparar
             </Button>
-            <IconButton label={'Quitar reposición de ' + c.name} onClick={() => save(list.filter((x) => x !== r), 'Reposición quitada')}>
+            <IconButton
+              label={'Quitar reposición de ' + c.name}
+              onClick={() =>
+                save(
+                  list.filter((x) => x !== r),
+                  'Reposición quitada',
+                )
+              }
+            >
               <Trash2 />
             </IconButton>
           </Row>
@@ -464,7 +484,15 @@ function Refills() {
             </Select>
             <div className="grid2">
               <Field label="Cantidad" name="qty" type="number" min={1} max={50} defaultValue={1} required />
-              <Field label="Cada cuántos días" name="every" type="number" min={7} max={365} defaultValue={60} required />
+              <Field
+                label="Cada cuántos días"
+                name="every"
+                type="number"
+                min={7}
+                max={365}
+                defaultValue={60}
+                required
+              />
             </div>
             <Button type="submit" tone="primary">
               Activar
@@ -588,7 +616,12 @@ function PromoEditor({ id }: { id: string }) {
     <div className="mkt-split">
       <Card className="stack">
         <h2>{saved ? 'Editar promoción' : 'Nueva promoción'}</h2>
-        <Field label="Nombre" value={name} onChange={(e) => setName(e.target.value)} placeholder="Semana de vestidos" />
+        <Field
+          label="Nombre"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Semana de vestidos"
+        />
         <div>
           <b>¿A quién?</b>
           <div className="mkt-groups">
@@ -673,9 +706,7 @@ function PromoEditor({ id }: { id: string }) {
       {confirm && (
         <Modal title="Enviar promoción" close={() => setConfirm(false)}>
           <p className="mkt-bubble">{text}</p>
-          <p>
-            Sale por WhatsApp a {ids.length - control.length} personas que aceptaron recibir mensajes.
-          </p>
+          <p>Sale por WhatsApp a {ids.length - control.length} personas que aceptaron recibir mensajes.</p>
           <Button
             tone="primary"
             onClick={() => {
@@ -692,7 +723,10 @@ function PromoEditor({ id }: { id: string }) {
               if (
                 ref &&
                 (waiting(getState(), 'Promoción', ref) ||
-                  dispatch({ type: 'solicitar', kind: 'Promoción', ref, title: 'Enviar ' + name }, 'Quedó por aprobar'))
+                  dispatch(
+                    { type: 'solicitar', kind: 'Promoción', ref, title: 'Enviar ' + name },
+                    'Quedó por aprobar',
+                  ))
               )
                 go('marketing', 'promociones')
             }}
@@ -928,7 +962,11 @@ function Wallet() {
     <div className="stack">
       <Metrics
         items={[
-          { label: 'Saldo de tus clientes', value: money(all), hint: list.length === 1 ? 'Lo tiene un cliente' : 'Lo tienen ' + list.length + ' clientes' },
+          {
+            label: 'Saldo de tus clientes',
+            value: money(all),
+            hint: list.length === 1 ? 'Lo tiene un cliente' : 'Lo tienen ' + list.length + ' clientes',
+          },
           { label: 'En Contable', value: money(-balance(s, 'Saldo a favor')), hint: 'Cuenta Saldo a favor' },
         ]}
       />
@@ -940,7 +978,13 @@ function Wallet() {
           </Button>
         </Heading>
         {list.map(({ c, amount }) => (
-          <Row key={c.id} title={c.name} description={lastMove(s, c.id)} icon={<Avatar name={c.name} />} href={'#crm/bandeja/' + c.id}>
+          <Row
+            key={c.id}
+            title={c.name}
+            description={lastMove(s, c.id)}
+            icon={<Avatar name={c.name} />}
+            href={'#crm/bandeja/' + c.id}
+          >
             <b>{money(amount)}</b>
           </Row>
         ))}
@@ -952,7 +996,11 @@ function Wallet() {
           .sort((a, b) => b.at - a.at)
           .slice(0, 12)
           .map((x) => (
-            <Row key={x.id} title={byId(s.clients, x.client).name} description={x.reason + ' · ' + date(x.at)}>
+            <Row
+              key={x.id}
+              title={byId(s.clients, x.client).name}
+              description={x.reason + ' · ' + date(x.at)}
+            >
               <b>{(x.amount > 0 ? '+' : '−') + money(Math.abs(x.amount))}</b>
             </Row>
           ))}
@@ -1093,14 +1141,27 @@ function Affiliates() {
               if (list.some((a) => a.code === code || a.client === client))
                 return notify('Ese cliente o ese código ya existe.', true)
               if (
-                setExtra('marketing', 'afiliados', [...list, { client, code, percent: +str(d, 'percent') }], 'Código creado')
+                setExtra(
+                  'marketing',
+                  'afiliados',
+                  [...list, { client, code, percent: +str(d, 'percent') }],
+                  'Código creado',
+                )
               )
                 add(false)
             })}
           >
             <ClientPicker />
             <Field label="Código" name="code" required minLength={4} maxLength={12} placeholder="AMIGA05" />
-            <Field label="Porcentaje en saldo" name="percent" type="number" min={1} max={30} defaultValue={5} required />
+            <Field
+              label="Porcentaje en saldo"
+              name="percent"
+              type="number"
+              min={1}
+              max={30}
+              defaultValue={5}
+              required
+            />
             <Button type="submit" tone="primary">
               Crear código
             </Button>
@@ -1118,12 +1179,23 @@ function Clients() {
     [q, set] = useState(''),
     [writing, write] = useState<Client>(),
     top = all.slice(0, Math.ceil(all.length / 5)),
-    share = Math.round((sum(top, (x) => x.value) / Math.max(1, sum(all, (x) => x.value))) * 100)
+    share = Math.round(
+      (sum(top, (x) => x.value) /
+        Math.max(
+          1,
+          sum(all, (x) => x.value),
+        )) *
+        100,
+    )
   return (
     <div className="stack">
       {late.length > 0 && (
         <section className="mkt-late">
-          <h2>{late.length === 1 ? 'Un buen cliente se está alejando' : late.length + ' clientes se están alejando'}</h2>
+          <h2>
+            {late.length === 1
+              ? 'Un buen cliente se está alejando'
+              : late.length + ' clientes se están alejando'}
+          </h2>
           <p>Pasaron casi el doble de su ritmo normal sin comprar.</p>
           <div>
             {late.slice(0, 4).map((x) => (
@@ -1192,7 +1264,12 @@ function Clients() {
                 dispatch(
                   {
                     type: 'mensaje',
-                    value: { client: writing.id, kind: 'Respuesta', channel: 'WhatsApp', text: str(d, 'text') },
+                    value: {
+                      client: writing.id,
+                      kind: 'Respuesta',
+                      channel: 'WhatsApp',
+                      text: str(d, 'text'),
+                    },
                   },
                   'Mensaje enviado a ' + first(writing),
                 )
@@ -1245,7 +1322,13 @@ function Calendar() {
       <section className="mkt-next">
         <strong className={next.left ? '' : 'now'}>{next.left || 'Hoy'}</strong>
         <div>
-          <small>{next.left ? (next.left === 1 ? 'día para' : 'días para') : show(next.at, { day: 'numeric', month: 'long' })}</small>
+          <small>
+            {next.left
+              ? next.left === 1
+                ? 'día para'
+                : 'días para'
+              : show(next.at, { day: 'numeric', month: 'long' })}
+          </small>
           <h2>{next.name}</h2>
           <p>{next.sell}</p>
         </div>
@@ -1381,7 +1464,9 @@ export default function Marketing() {
     route = useRoute(),
     phone = usePhone(),
     tab = route[1] ?? 'recompra',
-    known = ['promociones', 'tarjeta', 'saldo', 'referidos', 'clientes', 'calendario', 'faltantes'].includes(tab)
+    known = ['promociones', 'tarjeta', 'saldo', 'referidos', 'clientes', 'calendario', 'faltantes'].includes(
+      tab,
+    )
   if (tab === 'publico') return <PublicCard id={route[2]} />
   return (
     <div className="mkt">

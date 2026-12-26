@@ -2,7 +2,8 @@ import type { Magnet, State } from '../../core/types'
 import { byId, money, normalize, sum } from '../../core/format'
 import { matchMagnet, total } from '../../core/selectors'
 
-const extra = <T>(s: State, key: string, fallback: T) => (s.extras['captacion.' + key] as T | undefined) ?? fallback
+const extra = <T>(s: State, key: string, fallback: T) =>
+  (s.extras['captacion.' + key] as T | undefined) ?? fallback
 export const kinds = ['Test', 'Cotizador', 'Diagnóstico'] as const
 export type Kind = Magnet['kind']
 export const about: Record<Kind, { title: string; text: string; gives: string }> = {
@@ -33,7 +34,8 @@ export function outcome(s: State, m: Magnet, answers: string[]) {
     const n = Math.max(1, ...answers.map((a) => (/^\d+/.test(a.trim()) ? parseInt(a) : 0)))
     return {
       title: money(f.p.price * n),
-      text: n + (n === 1 ? ' prenda' : ' prendas') + ' de ' + f.p.name + ' a ' + money(f.p.price) + ' cada una.',
+      text:
+        n + (n === 1 ? ' prenda' : ' prendas') + ' de ' + f.p.name + ' a ' + money(f.p.price) + ' cada una.',
       product: f.p,
       sku: f.sku,
       available: f.available >= n,
@@ -67,9 +69,10 @@ export function outcome(s: State, m: Magnet, answers: string[]) {
     product: f.p,
     sku: f.sku,
     available: f.available > 0,
-    ask: f.available > 0
-      ? 'Quiero ' + f.p.name + (f.size ? ' en talla ' + f.size : '') + '.'
-      : 'Avísenme cuando vuelva ' + f.p.name + (f.size ? ' en talla ' + f.size : '') + '.',
+    ask:
+      f.available > 0
+        ? 'Quiero ' + f.p.name + (f.size ? ' en talla ' + f.size : '') + '.'
+        : 'Avísenme cuando vuelva ' + f.p.name + (f.size ? ' en talla ' + f.size : '') + '.',
   }
 }
 
@@ -83,7 +86,10 @@ export function draft(s: State, idea: string, kind?: Kind): Omit<Magnet, 'id'> {
         : /diagnos|descubr|saber si|error|como esta/.test(q)
           ? 'Diagnóstico'
           : 'Test'),
-    stem = (w: string) => normalize(w).split(' ')[0].replace(/(es|s)$/, ''),
+    stem = (w: string) =>
+      normalize(w)
+        .split(' ')[0]
+        .replace(/(es|s)$/, ''),
     p =
       s.products.find((x) => q.includes(normalize(x.name))) ??
       s.products.find((x) => q.includes(stem(x.category)) || q.includes(stem(x.name))),
@@ -101,7 +107,10 @@ export function draft(s: State, idea: string, kind?: Kind): Omit<Magnet, 'id'> {
         ['1', '3', '6', '12'],
         ['Esta semana', 'Este mes', 'Solo estoy mirando'],
       ],
-      gentle: { answer: 'Solo estoy mirando', text: 'Sin apuro. Escríbenos cuando te haga falta y respetamos tu consulta.' },
+      gentle: {
+        answer: 'Solo estoy mirando',
+        text: 'Sin apuro. Escríbenos cuando te haga falta y respetamos tu consulta.',
+      },
     }
   if (pick === 'Diagnóstico')
     return {
@@ -127,11 +136,11 @@ export function draft(s: State, idea: string, kind?: Kind): Omit<Magnet, 'id'> {
     }
   return {
     ...base,
-    name: p ? '¿Qué ' + p.category.toLowerCase().replace(/(es|s)$/, '') + ' va contigo?' : 'Encuentra tu prenda ideal',
+    name: p
+      ? '¿Qué ' + p.category.toLowerCase().replace(/(es|s)$/, '') + ' va contigo?'
+      : 'Encuentra tu prenda ideal',
     intro: 'Responde y te mostramos la que va contigo.',
-    questions: p
-      ? ['¿Cuál te gusta más?', '¿Qué talla usas?']
-      : ['¿Qué estás buscando?', '¿Qué talla usas?'],
+    questions: p ? ['¿Cuál te gusta más?', '¿Qué talla usas?'] : ['¿Qué estás buscando?', '¿Qué talla usas?'],
     options: [
       p
         ? s.products
@@ -160,11 +169,22 @@ export function doubts(s: State, name: string, phone: string) {
     q = normalize(name).replace(/\s/g, '')
   if (digits.length < 10) out.push('El teléfono tiene menos de 10 dígitos')
   else if (new Set(digits.slice(-7)).size < 2) out.push('El teléfono repite el mismo número')
-  else if ('01234567890123456789'.includes(digits.slice(-7)) || '98765432109876543210'.includes(digits.slice(-7)))
+  else if (
+    '01234567890123456789'.includes(digits.slice(-7)) ||
+    '98765432109876543210'.includes(digits.slice(-7))
+  )
     out.push('El teléfono es una secuencia')
-  if (q.length < 3 || !/[aeiouy]/.test(q) || /asdf|qwer|zxcv|prueba|test/.test(q) || /(.)\1\1/.test(q) || /\d/.test(q))
+  if (
+    q.length < 3 ||
+    !/[aeiouy]/.test(q) ||
+    /asdf|qwer|zxcv|prueba|test/.test(q) ||
+    /(.)\1\1/.test(q) ||
+    /\d/.test(q)
+  )
     out.push('El nombre no parece real')
-  const other = s.clients.find((c) => c.phone.replace(/\D/g, '') === digits && normalize(c.name) !== normalize(name))
+  const other = s.clients.find(
+    (c) => c.phone.replace(/\D/g, '') === digits && normalize(c.name) !== normalize(name),
+  )
   if (other) out.push('Ese teléfono ya es de ' + other.name)
   return out
 }
@@ -181,9 +201,7 @@ export const visited = (s: State, id: string, origin: string): Visits => {
 }
 /** Ventas pagadas después de responder el imán. */
 export const salesAfter = (s: State, leads: State['leads']) =>
-  s.orders.filter(
-    (o) => o.stage === 'Pagado' && leads.some((l) => l.client === o.client && o.paidAt! > l.at),
-  )
+  s.orders.filter((o) => o.stage === 'Pagado' && leads.some((l) => l.client === o.client && o.paidAt! > l.at))
 export function answered(s: State, l: State['leads'][number]) {
   return s.messages.some((m) => m.client === l.client && m.kind === 'Respuesta' && m.at > l.at)
 }
@@ -263,13 +281,48 @@ export function plan(s: State) {
     first = live ?? s.magnets[0],
     id = first?.id ?? 'nuevo'
   const days = [
-    { title: 'Elige qué vas a regalar', how: 'Un test, un cotizador o un diagnóstico. Empieza por el que responde la duda más repetida de tus chats.', href: 'captacion/fabrica/nuevo', auto: s.magnets.length > 0 },
-    { title: 'Deja dos preguntas', how: 'Menos preguntas, más respuestas. Pregunta solo lo que cambia el resultado.', href: 'captacion/fabrica/' + id, auto: !!first && first.questions.length <= 3 },
-    { title: 'Publícalo', how: 'Revisa la vista del cliente y actívalo.', href: 'captacion/fabrica/' + id, auto: !!live },
-    { title: 'Ponlo donde te ven', how: 'Imprime el QR para la caja y la vitrina. Usa un código distinto por lugar.', href: 'captacion/qr/' + id, auto: visits(s) > 0 },
-    { title: 'Pide a 10 clientes que lo prueben', how: 'Escribe a quienes ya te compran y tienen permiso de contacto.', href: 'crm', auto: leads.length >= 10 },
-    { title: 'Responde a cada persona', how: 'Todos los que respondieron merecen un mensaje el mismo día.', href: 'captacion/prospectos', auto: leads.length > 0 && leads.every((l) => answered(s, l)) },
-    { title: 'Mira qué lugar trajo ventas', how: 'Compara orígenes y repite el que más vendió.', href: 'captacion/resultados', auto: f.sales.length > 0 },
+    {
+      title: 'Elige qué vas a regalar',
+      how: 'Un test, un cotizador o un diagnóstico. Empieza por el que responde la duda más repetida de tus chats.',
+      href: 'captacion/fabrica/nuevo',
+      auto: s.magnets.length > 0,
+    },
+    {
+      title: 'Deja dos preguntas',
+      how: 'Menos preguntas, más respuestas. Pregunta solo lo que cambia el resultado.',
+      href: 'captacion/fabrica/' + id,
+      auto: !!first && first.questions.length <= 3,
+    },
+    {
+      title: 'Publícalo',
+      how: 'Revisa la vista del cliente y actívalo.',
+      href: 'captacion/fabrica/' + id,
+      auto: !!live,
+    },
+    {
+      title: 'Ponlo donde te ven',
+      how: 'Imprime el QR para la caja y la vitrina. Usa un código distinto por lugar.',
+      href: 'captacion/qr/' + id,
+      auto: visits(s) > 0,
+    },
+    {
+      title: 'Pide a 10 clientes que lo prueben',
+      how: 'Escribe a quienes ya te compran y tienen permiso de contacto.',
+      href: 'crm',
+      auto: leads.length >= 10,
+    },
+    {
+      title: 'Responde a cada persona',
+      how: 'Todos los que respondieron merecen un mensaje el mismo día.',
+      href: 'captacion/prospectos',
+      auto: leads.length > 0 && leads.every((l) => answered(s, l)),
+    },
+    {
+      title: 'Mira qué lugar trajo ventas',
+      how: 'Compara orígenes y repite el que más vendió.',
+      href: 'captacion/resultados',
+      auto: f.sales.length > 0,
+    },
   ]
   return days.map((d, i) => ({ ...d, done: d.auto || marks.includes(i) }))
 }

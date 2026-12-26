@@ -1,13 +1,24 @@
 import { branches } from '../../core/types'
 import type { Branch, Payroll, Person, State, Task } from '../../core/types'
 import { byId, date, dateKey, money, sum } from '../../core/format'
-import { cash, invoice, payrollEstimate, payrollLines, payrollTotal, restock, scoped, total } from '../../core/selectors'
+import {
+  cash,
+  invoice,
+  payrollEstimate,
+  payrollLines,
+  payrollTotal,
+  restock,
+  scoped,
+  total,
+} from '../../core/selectors'
 
 export type Lane = 'Por hacer' | 'En curso' | 'Hecho'
 export const lanes: Lane[] = ['Por hacer', 'En curso', 'Hecho']
-const extra = <T>(s: State, key: string, fallback: T) => (s.extras['equipo.' + key] as T | undefined) ?? fallback
+const extra = <T>(s: State, key: string, fallback: T) =>
+  (s.extras['equipo.' + key] as T | undefined) ?? fallback
 export const active = (s: State) => extra<string[]>(s, 'encurso', [])
-export const laneOf = (s: State, t: Task): Lane => (t.done ? 'Hecho' : active(s).includes(t.id) ? 'En curso' : 'Por hacer')
+export const laneOf = (s: State, t: Task): Lane =>
+  t.done ? 'Hecho' : active(s).includes(t.id) ? 'En curso' : 'Por hacer'
 export const sells = (p: Person) => /^vended/i.test(p.job)
 const month = (s: State) => dateKey(s.now).slice(0, 7)
 export function monthProgress(s: State) {
@@ -16,7 +27,9 @@ export function monthProgress(s: State) {
   return { day: d, days, left: days - d + 1 }
 }
 export const salesOf = (s: State, id: string) =>
-  s.orders.filter((o) => o.seller === id && o.stage === 'Pagado' && o.paidAt && dateKey(o.paidAt).startsWith(month(s)))
+  s.orders.filter(
+    (o) => o.seller === id && o.stage === 'Pagado' && o.paidAt && dateKey(o.paidAt).startsWith(month(s)),
+  )
 export function goal(s: State, p: Person) {
   const sales = salesOf(s, p.id),
     amount = sum(sales, (o) => total(s, o)),
@@ -78,7 +91,9 @@ export function score(s: State, p: Person) {
     })
   } else if (/dise/i.test(p.job)) {
     const sent = s.assets.filter(
-      (a) => a.approved || s.approvals.some((x) => x.kind === 'Pieza' && x.ref === a.id && x.status === 'Pendiente'),
+      (a) =>
+        a.approved ||
+        s.approvals.some((x) => x.kind === 'Pieza' && x.ref === a.id && x.status === 'Pendiente'),
     ).length
     if (s.assets.length)
       parts.push({
@@ -191,7 +206,12 @@ export function tips(s: State): Tip[] {
     for (const t of [...mine.tasks].sort((a, b) => order[a.kind] - order[b.kind] || b.due - a.due)) {
       if (loads.get(p.id)! <= capacity) break
       const to = s.people
-        .filter((x) => x.id !== p.id && loads.get(x.id)! < capacity && (t.client ? sells(x) || /encargad/i.test(x.job) : !/dueñ/i.test(x.job)))
+        .filter(
+          (x) =>
+            x.id !== p.id &&
+            loads.get(x.id)! < capacity &&
+            (t.client ? sells(x) || /encargad/i.test(x.job) : !/dueñ/i.test(x.job)),
+        )
         .sort((a, b) => loads.get(a.id)! - loads.get(b.id)!)[0]
       if (!to) break
       loads.set(p.id, loads.get(p.id)! - 1)
@@ -216,7 +236,12 @@ export function tips(s: State): Tip[] {
     if (x.kind === 'mover')
       x.title =
         x.tasks.length > 1
-          ? 'Pasa ' + x.tasks.length + ' tareas de ' + first(byId(s.people, x.tasks[0].owner)) + ' a ' + first(x.to)
+          ? 'Pasa ' +
+            x.tasks.length +
+            ' tareas de ' +
+            first(byId(s.people, x.tasks[0].owner)) +
+            ' a ' +
+            first(x.to)
           : 'Pasa «' + x.tasks[0].title + '» a ' + first(x.to)
   for (const g of gaps(s)) {
     const c = cover(s, g)
@@ -233,14 +258,23 @@ export function tips(s: State): Tip[] {
   const helper = s.people.find((p) => /encargad/i.test(p.job))
   for (const p of s.people.filter((x) => sells(x) && x.goal)) {
     const g = goal(s, p)
-    if (g.pace < 75 && helper && !s.tasks.some((t) => !t.done && t.title.startsWith('Acompañar a ' + first(p))))
+    if (
+      g.pace < 75 &&
+      helper &&
+      !s.tasks.some((t) => !t.done && t.title.startsWith('Acompañar a ' + first(p)))
+    )
       out.push({
         kind: 'apoyar',
         key: 'apoyar-' + p.id + month(s),
         person: p,
         helper,
         title: 'Acompaña a ' + first(p) + ' esta semana',
-        why: 'Va a ' + g.pace + ' % del ritmo de su meta. Una tarde con ' + first(helper) + ' puede destrabar sus cotizaciones.',
+        why:
+          'Va a ' +
+          g.pace +
+          ' % del ritmo de su meta. Una tarde con ' +
+          first(helper) +
+          ' puede destrabar sus cotizaciones.',
         action: 'Agendar apoyo',
       })
   }
@@ -269,12 +303,16 @@ export function audit(s: State, pay: Payroll) {
     add = (ok: boolean, title: string, why: string, stop = false) => out.push({ ok, title, why, stop }),
     money$ = cash(s, 'Todas'),
     missing = s.people.filter((p) => !pay.people.includes(p.id)),
-    twice = s.payrolls.some((x) => x.id !== pay.id && x.period === pay.period && x.people.some((p) => pay.people.includes(p))),
+    twice = s.payrolls.some(
+      (x) => x.id !== pay.id && x.period === pay.period && x.people.some((p) => pay.people.includes(p)),
+    ),
     broken = lines.filter((l) => l.total < 0),
     wrong = pay.paidAt
       ? []
       : s.commissions.filter(
-          (c) => !c.payroll && c.amount !== Math.round((total(s, byId(s.orders, c.order)) * s.settings.commission) / 100),
+          (c) =>
+            !c.payroll &&
+            c.amount !== Math.round((total(s, byId(s.orders, c.order)) * s.settings.commission) / 100),
         ),
     extraPay = lines.filter((l) => l.bonus),
     cut = lines.filter((l) => l.deductions > l.base * 0.3)
@@ -284,18 +322,43 @@ export function audit(s: State, pay: Payroll) {
     'Hay ' + money(money$) + ' y se pagan ' + money(amount) + '.',
     true,
   )
-  add(!twice, twice ? 'Pago repetido' : 'Nadie cobra dos veces', twice ? 'Alguien ya figura en otra nómina de este periodo.' : 'Cada persona aparece una sola vez en el periodo.', true)
+  add(
+    !twice,
+    twice ? 'Pago repetido' : 'Nadie cobra dos veces',
+    twice
+      ? 'Alguien ya figura en otra nómina de este periodo.'
+      : 'Cada persona aparece una sola vez en el periodo.',
+    true,
+  )
   add(
     !wrong.length,
     'Comisiones comprobadas',
     wrong.length
-      ? wrong.length + ' no coinciden con el ' + s.settings.commission + ' % de su venta. Se calcularon con otro porcentaje.'
+      ? wrong.length +
+          ' no coinciden con el ' +
+          s.settings.commission +
+          ' % de su venta. Se calcularon con otro porcentaje.'
       : 'Cada una sale de una venta cobrada.',
   )
-  if (broken.length) add(false, 'Descuentos mayores al pago', broken.map((l) => byId(s.people, l.person).name).join(', '), true)
-  if (cut.length) add(false, 'Descuento alto', cut.map((l) => byId(s.people, l.person).name).join(', ') + ' supera el 30 % de su salario.')
+  if (broken.length)
+    add(
+      false,
+      'Descuentos mayores al pago',
+      broken.map((l) => byId(s.people, l.person).name).join(', '),
+      true,
+    )
+  if (cut.length)
+    add(
+      false,
+      'Descuento alto',
+      cut.map((l) => byId(s.people, l.person).name).join(', ') + ' supera el 30 % de su salario.',
+    )
   if (extraPay.length)
-    add(false, 'Confirma los bonos', extraPay.map((l) => byId(s.people, l.person).name + ' ' + money(l.bonus)).join(', '))
+    add(
+      false,
+      'Confirma los bonos',
+      extraPay.map((l) => byId(s.people, l.person).name + ' ' + money(l.bonus)).join(', '),
+    )
   if (missing.length) add(false, 'Personas sin incluir', missing.map((p) => p.name).join(', '))
   return out
 }
@@ -308,14 +371,20 @@ export function savings(s: State) {
       amount: Math.round((sum(payrollLines(s, p), (l) => l.base) * s.settings.benefits) / 100),
     }))
     .sort((a, b) => a.period.localeCompare(b.period))
-  return { set, total: sum(set, (x) => x.amount), open: paid.filter((p) => !set.some((x) => x.period === p.period)) }
+  return {
+    set,
+    total: sum(set, (x) => x.amount),
+    open: paid.filter((p) => !set.some((x) => x.period === p.period)),
+  }
 }
 /** Costo mensual de contratar y ventas que hacen falta para cubrirlo con el margen real. */
 export function hire(s: State, salary: number, months: number) {
   const est = payrollEstimate(s, salary, months),
     sold = scoped(s, s.orders).filter((o) => o.stage === 'Pagado'),
     revenue = sum(sold, (o) => total(s, o)),
-    margin = revenue ? 1 - sum(sold, (o) => sum(o.lines, (l) => l.cost * l.qty)) / revenue - s.settings.commission / 100 : 0
+    margin = revenue
+      ? 1 - sum(sold, (o) => sum(o.lines, (l) => l.cost * l.qty)) / revenue - s.settings.commission / 100
+      : 0
   return {
     ...est,
     margin: Math.round(margin * 100),

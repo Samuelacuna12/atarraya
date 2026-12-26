@@ -53,12 +53,13 @@ export function OrderForm({
     p = byId(s.products, c.interest)
   const [branch, setBranch] = useState(order?.branch ?? (s.scope === 'Todas' ? c.branch : s.scope))
   const [lines, setLines] = useState<Line[]>(
-    order?.lines ?? initial ?? [
-      {
-        sku: sku ?? p.id + ':' + (p.variants.find((v) => v.startsWith(c.size + ' ')) ?? p.variants[0]),
-        qty: 1,
-      },
-    ],
+    order?.lines ??
+      initial ?? [
+        {
+          sku: sku ?? p.id + ':' + (p.variants.find((v) => v.startsWith(c.size + ' ')) ?? p.variants[0]),
+          qty: 1,
+        },
+      ],
   )
   const [discount, setDiscount] = useState(order?.discount ?? 0)
   const [phase, setPhase] = useState(order?.stage ?? stage)

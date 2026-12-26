@@ -629,3 +629,10 @@
 .cap-origin .btn {
   flex: none;
 }
+@media (max-width: 1100px) {
+  .cap-chip-add,
+  .cap-chips button {
+    min-height: 44px;
+    min-width: 40px;
+  }
+}

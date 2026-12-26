@@ -62,7 +62,14 @@ export function PageView({ page, preview = false }: { page: Page; preview?: bool
       }
     if (!known) actions.push({ type: 'guardar', collection: 'clients', value: client })
     if (left > 0) {
-      actions.push({ type: 'comprarPagina', id: page.id, client: client.id, branch: str(d, 'branch') as Branch, sku, qty })
+      actions.push({
+        type: 'comprarPagina',
+        id: page.id,
+        client: client.id,
+        branch: str(d, 'branch') as Branch,
+        sku,
+        qty,
+      })
       actions.push({
         type: 'mensaje',
         value: {
@@ -90,7 +97,14 @@ export function PageView({ page, preview = false }: { page: Page; preview?: bool
     <form className="pg-form" onSubmit={submit(order)}>
       <h3>{left > 0 ? money(p.price * qty) + ' · ' + variant : 'Te avisamos'}</h3>
       <Field label="Tu nombre" name="name" required autoComplete={preview ? 'off' : 'name'} />
-      <Field label="Tu WhatsApp" name="phone" type="tel" required autoComplete={preview ? 'off' : 'tel'} minLength={7} />
+      <Field
+        label="Tu WhatsApp"
+        name="phone"
+        type="tel"
+        required
+        autoComplete={preview ? 'off' : 'tel'}
+        minLength={7}
+      />
       {left > 0 && (
         <fieldset className="pg-branches">
           <legend>¿Dónde retiras?</legend>
@@ -112,7 +126,12 @@ export function PageView({ page, preview = false }: { page: Page; preview?: bool
           })}
         </fieldset>
       )}
-      <Field label="Acepto que me escriban por WhatsApp" type="checkbox" name="consent" required={left <= 0} />
+      <Field
+        label="Acepto que me escriban por WhatsApp"
+        type="checkbox"
+        name="consent"
+        required={left <= 0}
+      />
       <button className="pg-buy">{left > 0 ? 'Confirmar pedido' : 'Avísame'}</button>
       <button type="button" className="pg-back" onClick={() => buy(false)}>
         Volver
@@ -127,21 +146,23 @@ export function PageView({ page, preview = false }: { page: Page; preview?: bool
       {left > 0 ? (
         <>
           <div className="pg-sizes" role="group" aria-label="Talla y color">
-            {[...p.variants].sort((a, b) => rank(a) - rank(b)).map((v) => (
-              <button
-                key={v}
-                type="button"
-                disabled={free(v) <= 0}
-                aria-pressed={variant === v}
-                onClick={() => {
-                  choose(v)
-                  count(1)
-                }}
-              >
-                <b>{v.split(' · ')[0]}</b>
-                <small>{free(v) > 0 ? v.split(' · ')[1] : 'Agotada'}</small>
-              </button>
-            ))}
+            {[...p.variants]
+              .sort((a, b) => rank(a) - rank(b))
+              .map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  disabled={free(v) <= 0}
+                  aria-pressed={variant === v}
+                  onClick={() => {
+                    choose(v)
+                    count(1)
+                  }}
+                >
+                  <b>{v.split(' · ')[0]}</b>
+                  <small>{free(v) > 0 ? v.split(' · ')[1] : 'Agotada'}</small>
+                </button>
+              ))}
           </div>
           {variant && (
             <div className="pg-qty">
@@ -149,7 +170,12 @@ export function PageView({ page, preview = false }: { page: Page; preview?: bool
                 <Minus />
               </button>
               <b aria-live="polite">{qty}</b>
-              <button type="button" aria-label="Sumar una" disabled={qty >= max} onClick={() => count(qty + 1)}>
+              <button
+                type="button"
+                aria-label="Sumar una"
+                disabled={qty >= max}
+                onClick={() => count(qty + 1)}
+              >
                 <Plus />
               </button>
               <small>{free(variant) === 1 ? 'Queda 1' : 'Quedan ' + free(variant)}</small>
@@ -182,7 +208,10 @@ export function PageView({ page, preview = false }: { page: Page; preview?: bool
                 type="button"
                 className="pg-go"
                 onClick={(e) => {
-                  e.currentTarget.closest('.pg')!.querySelector('.pg-shop')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                  e.currentTarget
+                    .closest('.pg')!
+                    .querySelector('.pg-shop')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
                 }}
               >
                 {left > 0 ? money(p.price) + ' · Ver tallas' : 'Agotado · Avísame'}

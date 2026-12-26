@@ -160,11 +160,26 @@ export function seed(now = Date.now()): State {
         profile: 'Clientes frecuentes',
         blocks: ['Lino para todos los días', 'Ligera y fresca para el clima de Valencia.'],
         sections: [
-          { id: 's1', kind: 'Portada', title: 'Lino para todos los días', text: 'Ligera y fresca para el clima de Valencia.' },
+          {
+            id: 's1',
+            kind: 'Portada',
+            title: 'Lino para todos los días',
+            text: 'Ligera y fresca para el clima de Valencia.',
+          },
           { id: 's2', kind: 'Precio', title: 'Llévatela hoy', text: '' },
-          { id: 's3', kind: 'Beneficios', title: 'Por qué te va a gustar', text: 'Tela que respira\nVa de la oficina al paseo\nSe lava en casa' },
+          {
+            id: 's3',
+            kind: 'Beneficios',
+            title: 'Por qué te va a gustar',
+            text: 'Tela que respira\nVa de la oficina al paseo\nSe lava en casa',
+          },
           { id: 's4', kind: 'Opiniones', title: 'Lo que dicen en la tienda', text: '' },
-          { id: 's5', kind: 'Entrega', title: 'Recíbela como prefieras', text: 'Retira en El Viñedo o La Trigaleña. También coordinamos envíos en Valencia.' },
+          {
+            id: 's5',
+            kind: 'Entrega',
+            title: 'Recíbela como prefieras',
+            text: 'Retira en El Viñedo o La Trigaleña. También coordinamos envíos en Valencia.',
+          },
         ],
         theme: 'Claro',
         live: true,
@@ -178,10 +193,25 @@ export function seed(now = Date.now()): State {
         profile: 'Primera compra',
         blocks: ['La falda que combina con todo', 'Corte midi, cómoda desde la mañana.'],
         sections: [
-          { id: 's1', kind: 'Portada', title: 'La falda que combina con todo', text: 'Corte midi, cómoda desde la mañana.' },
-          { id: 's2', kind: 'Beneficios', title: 'Hecha para moverte', text: 'Caída suave\nCintura cómoda\nTres maneras de usarla' },
+          {
+            id: 's1',
+            kind: 'Portada',
+            title: 'La falda que combina con todo',
+            text: 'Corte midi, cómoda desde la mañana.',
+          },
+          {
+            id: 's2',
+            kind: 'Beneficios',
+            title: 'Hecha para moverte',
+            text: 'Caída suave\nCintura cómoda\nTres maneras de usarla',
+          },
           { id: 's3', kind: 'Precio', title: 'Elige tu talla', text: '' },
-          { id: 's4', kind: 'Preguntas', title: 'Antes de comprar', text: '¿Puedo cambiar la talla?\nSí, tráela con su etiqueta.' },
+          {
+            id: 's4',
+            kind: 'Preguntas',
+            title: 'Antes de comprar',
+            text: '¿Puedo cambiar la talla?\nSí, tráela con su etiqueta.',
+          },
         ],
         theme: 'Arena',
         live: true,
@@ -209,7 +239,13 @@ export function seed(now = Date.now()): State {
     })),
     ads: products.slice(0, 5).map((product, i) => ({
       id: 'AD' + i,
-      name: ['Lino en Valencia', 'Siluetas de verano', 'Colección Alba', 'Estrena este viernes', 'Pantalón al mejor precio'][i],
+      name: [
+        'Lino en Valencia',
+        'Siluetas de verano',
+        'Colección Alba',
+        'Estrena este viernes',
+        'Pantalón al mejor precio',
+      ][i],
       network: i === 2 ? 'Google' : 'Meta',
       audience: 'Ropa fresca en Valencia',
       product: (i === 4 ? products[1] : product).id,
@@ -241,7 +277,10 @@ export function seed(now = Date.now()): State {
         id: 'PR0',
         name: 'Semana de vestidos',
         clients: clients.filter((c) => c.consent).map((c) => c.id),
-        control: clients.filter((c) => c.consent).filter((_, i) => i % 5 === 1).map((c) => c.id),
+        control: clients
+          .filter((c) => c.consent)
+          .filter((_, i) => i % 5 === 1)
+          .map((c) => c.id),
         due: now - 9 * day,
         sent: now - 9 * day,
         text: 'Llegaron vestidos nuevos. ¿Te apartamos el tuyo?',
@@ -352,7 +391,9 @@ export function seed(now = Date.now()): State {
       ],
       'marketing.afiliados': [{ client: 'C0', code: 'LINO01', percent: 5 }],
       'marketing.premio': { name: '$5 de saldo', amount: 500 },
-      'marketing.reposicion': [{ id: 'R1', client: 'C8', sku: 'L109:M · Coral', qty: 2, every: 60, next: now + 2 * day }],
+      'marketing.reposicion': [
+        { id: 'R1', client: 'C8', sku: 'L109:M · Coral', qty: 2, every: 60, next: now + 2 * day },
+      ],
       'marketing.buscados': [
         { client: 'C11', text: 'Sandalias de cuero', at: now - 2 * day },
         { client: 'C23', text: 'Sandalias de cuero', at: now - 4 * day },
@@ -376,10 +417,20 @@ export function seed(now = Date.now()): State {
       ],
       'anuncios.diario': [
         { at: now - 5 * day, text: 'Colección Alba empezó con tope de $200.', ad: 'AD2' },
-        { at: now - 19 * day, text: 'Frené Pantalón al mejor precio: gastó $18 y no trajo ventas.', ad: 'AD4' },
+        {
+          at: now - 19 * day,
+          text: 'Frené Pantalón al mejor precio: gastó $18 y no trajo ventas.',
+          ad: 'AD4',
+        },
       ],
       'anuncios.aprendizajes': [
-        { ad: 'AD4', product: 'L102', angle: 'Precio', works: false, text: 'Hablar solo del precio no vendió este pantalón.' },
+        {
+          ad: 'AD4',
+          product: 'L102',
+          angle: 'Precio',
+          works: false,
+          text: 'Hablar solo del precio no vendió este pantalón.',
+        },
       ],
       'imagenes.calendario': [
         { id: 'K1', asset: 'B1', date: dateKey(now), channel: 'Instagram', done: false },
@@ -445,7 +496,15 @@ export function seed(now = Date.now()): State {
             ad: i < 3 ? 'AD' + i : undefined,
             // Parte de las compras llega por las páginas publicadas.
             source:
-              i === 0 && d > 0 && d <= 30 ? 'PV1' : i === 7 && d > 0 && d <= 45 ? 'PV2' : i === 9 && d > 0 && d <= 60 ? 'Referido LINO01' : i < 3 ? 'Anuncio' : 'Tienda',
+              i === 0 && d > 0 && d <= 30
+                ? 'PV1'
+                : i === 7 && d > 0 && d <= 45
+                  ? 'PV2'
+                  : i === 9 && d > 0 && d <= 60
+                    ? 'Referido LINO01'
+                    : i < 3
+                      ? 'Anuncio'
+                      : 'Tienda',
           },
         },
         {
@@ -627,7 +686,9 @@ export function seed(now = Date.now()): State {
     { id: 'A2', title: 'Revisar historia de la colección', kind: 'Pieza', ref: 'B2', status: 'Pendiente' },
     { id: 'A3', title: 'Activar Estrena este viernes', kind: 'Anuncio', ref: 'AD3', status: 'Pendiente' },
   ]
-  const waiting = state.orders.filter((o) => o.stage === 'Pedido' && state.invoices.some((f) => f.order === o.id))
+  const waiting = state.orders.filter(
+    (o) => o.stage === 'Pedido' && state.invoices.some((f) => f.order === o.id),
+  )
   state.extras['facturacion.reportados'] = waiting.slice(0, 2).map((o, i) => ({
     id: 'RP' + i,
     order: o.id,

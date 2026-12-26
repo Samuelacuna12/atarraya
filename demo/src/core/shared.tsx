@@ -34,7 +34,14 @@ export function Metrics({ items }: { items: Metric[] }) {
 export function Meter({ value, max = 100, label }: { value: number; max?: number; label: string }) {
   const n = max > 0 ? Math.max(0, Math.min(100, (value * 100) / max)) : 0
   return (
-    <span className="meter" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}>
+    <span
+      className="meter"
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={value}
+    >
       <i style={{ width: n + '%' }} />
     </span>
   )

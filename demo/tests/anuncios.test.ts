@@ -20,7 +20,10 @@ test('Anuncios · el freno detecta lo que pierde y nada más', () => {
   assert.equal(L.toBrake(s).length, 0)
   const x = structuredClone(s)
   x.ads.find((a) => a.id === 'AD4')!.paused = false
-  assert.deepEqual(L.toBrake(x).map((a) => a.id), ['AD4'])
+  assert.deepEqual(
+    L.toBrake(x).map((a) => a.id),
+    ['AD4'],
+  )
 })
 test('Anuncios · la prueba elige por ganancia y la lección llega a la próxima campaña', () => {
   const [t] = L.tests(s)

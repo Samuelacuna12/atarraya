@@ -40,7 +40,6 @@ import {
   byId,
   cents,
   date,
-
   day,
   dispatch,
   exportCSV,
@@ -125,9 +124,17 @@ function accept(s: State, t: Tip) {
           type: 'extra',
           module: 'equipo',
           key: 'reconocimientos',
-          value: [{ person: t.person.id, text: t.text, at: s.now }, ...extra<Praise[]>(s, 'equipo', 'reconocimientos', [])],
+          value: [
+            { person: t.person.id, text: t.text, at: s.now },
+            ...extra<Praise[]>(s, 'equipo', 'reconocimientos', []),
+          ],
         },
-        { type: 'extra', module: 'equipo', key: 'descartadas', value: [...extra<string[]>(s, 'equipo', 'descartadas', []), t.key] },
+        {
+          type: 'extra',
+          module: 'equipo',
+          key: 'descartadas',
+          value: [...extra<string[]>(s, 'equipo', 'descartadas', []), t.key],
+        },
       ],
       'Reconocimiento para ' + t.person.name,
     )
@@ -230,7 +237,9 @@ function Boss({ praise }: { praise: () => void }) {
                 <b className={l.total > capacity ? 'warn' : ''}>{l.total}</b>
               </a>
             ))}
-          <small className="eq-note">Suma tareas abiertas y chats sin responder. Más de {capacity} es sobrecarga.</small>
+          <small className="eq-note">
+            Suma tareas abiertas y chats sin responder. Más de {capacity} es sobrecarga.
+          </small>
         </Card>
         <Card>
           <Heading title={'Meta de ' + date(s.now, { month: 'long' })} />
@@ -301,7 +310,13 @@ function PraiseForm({ close, person }: { close: () => void; person?: string }) {
             </option>
           ))}
         </Select>
-        <Field label="¿Qué hizo bien?" name="text" required maxLength={90} placeholder="Resolvió un cambio difícil" />
+        <Field
+          label="¿Qué hizo bien?"
+          name="text"
+          required
+          maxLength={90}
+          placeholder="Resolvió un cambio difícil"
+        />
         <Button type="submit" tone="primary">
           Publicar
         </Button>
@@ -345,11 +360,18 @@ function PersonForm({ person, close }: { person?: Person; close: () => void }) {
         <div className="grid2">
           <Field label="Cargo" name="job" required list="cargos" defaultValue={person?.job} />
           <datalist id="cargos">
-            {['Vendedora', 'Vendedor', 'Encargada', 'Encargado', 'Contador', 'Contadora', 'Diseñadora', 'Diseñador'].map(
-              (x) => (
-                <option key={x} value={x} />
-              ),
-            )}
+            {[
+              'Vendedora',
+              'Vendedor',
+              'Encargada',
+              'Encargado',
+              'Contador',
+              'Contadora',
+              'Diseñadora',
+              'Diseñador',
+            ].map((x) => (
+              <option key={x} value={x} />
+            ))}
           </datalist>
           <Select label="Sucursal" name="branch" defaultValue={person?.branch}>
             {branches.map((b) => (
@@ -511,7 +533,11 @@ function Progress({ p }: { p: Person }) {
           <Meter value={g.amount} max={p.goal} label="Meta" />
           <p className="muted">
             {g.missing
-              ? 'Con ' + money(g.daily) + ' por día llega a la meta. A este ritmo cerraría en ' + money(g.projected) + '.'
+              ? 'Con ' +
+                money(g.daily) +
+                ' por día llega a la meta. A este ritmo cerraría en ' +
+                money(g.projected) +
+                '.'
               : 'Meta alcanzada. Todo lo que venga suma.'}
           </p>
           <div className="spread eq-earned">
@@ -534,7 +560,10 @@ function Progress({ p }: { p: Person }) {
           >
             <Button
               onClick={() =>
-                dispatch({ type: 'guardar', collection: 'tasks', value: { ...t, done: true } }, 'Tarea cumplida')
+                dispatch(
+                  { type: 'guardar', collection: 'tasks', value: { ...t, done: true } },
+                  'Tarea cumplida',
+                )
               }
             >
               <Check />
@@ -755,7 +784,9 @@ function Board() {
                     </article>
                   )
                 })}
-              {!of(l).length && <p className="eq-none">{l === 'Hecho' ? 'Nada cerrado todavía' : 'Sin tareas'}</p>}
+              {!of(l).length && (
+                <p className="eq-none">{l === 'Hecho' ? 'Nada cerrado todavía' : 'Sin tareas'}</p>
+              )}
             </section>
           ))}
       </div>
@@ -844,7 +875,14 @@ function Hours() {
                           edit({ p, d: i })
                         }}
                       >
-                        {h && <i style={{ left: ((h[0] - 7) / 15) * 100 + '%', width: ((h[1] - h[0]) / 15) * 100 + '%' }} />}
+                        {h && (
+                          <i
+                            style={{
+                              left: ((h[0] - 7) / 15) * 100 + '%',
+                              width: ((h[1] - h[0]) / 15) * 100 + '%',
+                            }}
+                          />
+                        )}
                         <span>{span(schedule(s, p)[i])}</span>
                       </button>
                     )
@@ -874,7 +912,12 @@ function Hours() {
                 edit(undefined)
             })}
           >
-            <Field label="Día libre" type="checkbox" checked={rest} onChange={(e) => setRest(e.target.checked)} />
+            <Field
+              label="Día libre"
+              type="checkbox"
+              checked={rest}
+              onChange={(e) => setRest(e.target.checked)}
+            />
             {!rest && (
               <div className="grid2">
                 <Field
@@ -919,7 +962,9 @@ function Slip({ pay, person, close }: { pay: Payroll; person: string; close: () 
   const s = useStore(),
     p = byId(s.people, person),
     l = payrollLines(s, pay).find((x) => x.person === person)!,
-    sales = s.commissions.filter((c) => c.person === person && (pay.paidAt ? c.payroll === pay.id : !c.payroll))
+    sales = s.commissions.filter(
+      (c) => c.person === person && (pay.paidAt ? c.payroll === pay.id : !c.payroll),
+    )
   return (
     <Modal title={'Recibo de ' + p.name} close={close} wide>
       <PrintDocument>
@@ -999,7 +1044,10 @@ function Slip({ pay, person, close }: { pay: Payroll; person: string; close: () 
 function PayrollView({ id }: { id?: string }) {
   const s = useStore(),
     owner = s.role === 'Dueño',
-    pay = s.payrolls.find((p) => p.id === id) ?? current(s) ?? [...s.payrolls].sort((a, b) => b.period.localeCompare(a.period))[0],
+    pay =
+      s.payrolls.find((p) => p.id === id) ??
+      current(s) ??
+      [...s.payrolls].sort((a, b) => b.period.localeCompare(a.period))[0],
     [slip, view] = useState<string>(),
     [editing, edit] = useState<string>()
   const lines = payrollLines(s, pay),
@@ -1010,7 +1058,10 @@ function PayrollView({ id }: { id?: string }) {
     save = savings(s),
     person = editing ? byId(s.people, editing) : undefined
   const next = (() => {
-    const last = [...s.payrolls].map((p) => p.period).sort().at(-1)!,
+    const last = [...s.payrolls]
+        .map((p) => p.period)
+        .sort()
+        .at(-1)!,
       [y, m] = last.split('-').map(Number)
     return m === 12 ? y + 1 + '-01' : y + '-' + String(m + 1).padStart(2, '0')
   })()
@@ -1065,7 +1116,9 @@ function PayrollView({ id }: { id?: string }) {
                 <Button
                   tone="primary"
                   disabled={bad}
-                  onClick={() => dispatch({ type: 'aprobar', id: request.id }, 'Nómina pagada y registrada en Contable')}
+                  onClick={() =>
+                    dispatch({ type: 'aprobar', id: request.id }, 'Nómina pagada y registrada en Contable')
+                  }
                 >
                   <Check />
                   Aprobar y pagar {money(amount)}
@@ -1098,7 +1151,15 @@ function PayrollView({ id }: { id?: string }) {
                   ['Persona', 'Cargo', 'Salario', 'Comisión', 'Bono', 'Descuentos', 'Total USD'],
                   ...lines.map((l) => {
                     const p = byId(s.people, l.person)
-                    return [p.name, p.job, l.base / 100, l.commission / 100, l.bonus / 100, l.deductions / 100, l.total / 100]
+                    return [
+                      p.name,
+                      p.job,
+                      l.base / 100,
+                      l.commission / 100,
+                      l.bonus / 100,
+                      l.deductions / 100,
+                      l.total / 100,
+                    ]
                   }),
                 ])
               }
@@ -1176,12 +1237,7 @@ function PayrollView({ id }: { id?: string }) {
             <Button
               disabled={!owner}
               onClick={() =>
-                setExtra(
-                  'equipo',
-                  'ahorro',
-                  [...save.set, ...save.open],
-                  'Ahorro apartado del dinero libre',
-                )
+                setExtra('equipo', 'ahorro', [...save.set, ...save.open], 'Ahorro apartado del dinero libre')
               }
             >
               Apartar {money(sum(save.open, (x) => x.amount))} de {save.open.length}{' '}
@@ -1216,10 +1272,32 @@ function PayrollView({ id }: { id?: string }) {
                 edit(undefined)
             })}
           >
-            <Field label="Salario en USD" name="salary" type="number" step=".01" min="0" required defaultValue={person.salary / 100} />
+            <Field
+              label="Salario en USD"
+              name="salary"
+              type="number"
+              step=".01"
+              min="0"
+              required
+              defaultValue={person.salary / 100}
+            />
             <div className="grid2">
-              <Field label="Bono" name="bonus" type="number" step=".01" min="0" defaultValue={person.bonus / 100} />
-              <Field label="Descuento" name="deduction" type="number" step=".01" min="0" defaultValue={person.deduction / 100} />
+              <Field
+                label="Bono"
+                name="bonus"
+                type="number"
+                step=".01"
+                min="0"
+                defaultValue={person.bonus / 100}
+              />
+              <Field
+                label="Descuento"
+                name="deduction"
+                type="number"
+                step=".01"
+                min="0"
+                defaultValue={person.deduction / 100}
+              />
             </div>
             <p>Las comisiones salen solas de sus ventas cobradas.</p>
             <Button type="submit" tone="primary">
@@ -1258,7 +1336,11 @@ function PayrollView({ id }: { id?: string }) {
                 <Button
                   onClick={() =>
                     dispatch(
-                      { type: 'guardar', collection: 'payrolls', value: { ...pay, people: [...pay.people, p.id] } },
+                      {
+                        type: 'guardar',
+                        collection: 'payrolls',
+                        value: { ...pay, people: [...pay.people, p.id] },
+                      },
                       p.name + ' se sumó a la nómina',
                     )
                   }
@@ -1297,7 +1379,14 @@ function Simulator() {
         {mode === 'contratar' ? (
           <label className="eq-slide">
             Salario mensual <b>${salary}</b>
-            <input type="range" min="40" max="600" step="10" value={salary} onChange={(e) => pay(+e.target.value)} />
+            <input
+              type="range"
+              min="40"
+              max="600"
+              step="10"
+              value={salary}
+              onChange={(e) => pay(+e.target.value)}
+            />
           </label>
         ) : (
           <Select label="Persona" value={id} onChange={(e) => choose(e.target.value)}>
@@ -1314,8 +1403,8 @@ function Simulator() {
           <input type="range" min="1" max="60" value={months} onChange={(e) => last(+e.target.value)} />
         </label>
         <small>
-          Usa {s.settings.benefits} % para utilidades y {s.settings.severance} % para prestaciones. Se cambian en Ajustes.
-          Confirma el cálculo con tu contador antes de firmar.
+          Usa {s.settings.benefits} % para utilidades y {s.settings.severance} % para prestaciones. Se cambian
+          en Ajustes. Confirma el cálculo con tu contador antes de firmar.
         </small>
       </section>
       <section className="eq-sim-out">
@@ -1343,8 +1432,8 @@ function Simulator() {
               </div>
             </dl>
             <p className="eq-verdict">
-              De cada $100 vendidos te quedan ${h.margin} para cubrir personas. Si esta persona ayuda a vender más de{' '}
-              {money(h.sales)} al mes, se paga sola.
+              De cada $100 vendidos te quedan ${h.margin} para cubrir personas. Si esta persona ayuda a vender
+              más de {money(h.sales)} al mes, se paga sola.
             </p>
           </>
         ) : (
@@ -1402,7 +1491,11 @@ function Manual() {
           ))}
         </Select>
         <div>
-          <Meter value={course.filter((g) => passed.includes(g.title)).length} max={course.length} label="Avance" />
+          <Meter
+            value={course.filter((g) => passed.includes(g.title)).length}
+            max={course.length}
+            label="Avance"
+          />
           <small className="eq-note">
             {course.filter((g) => passed.includes(g.title)).length} de {course.length} guías aprobadas
           </small>
@@ -1423,7 +1516,7 @@ function Manual() {
               </span>
               <span className="grow">
                 <strong>{g.title}</strong>
-                <small>{reads(person, g) ? g.for ?? 'Todos' : 'No hace falta para su cargo'}</small>
+                <small>{reads(person, g) ? (g.for ?? 'Todos') : 'No hace falta para su cargo'}</small>
               </span>
             </button>
           ))}
@@ -1475,7 +1568,9 @@ function Manual() {
                 ))}
               {answer && (
                 <p role="status">
-                  {ok ? 'Correcto. Queda en su ficha de entrenamiento.' : 'Aún no. Repasa los pasos y vuelve a intentarlo.'}
+                  {ok
+                    ? 'Correcto. Queda en su ficha de entrenamiento.'
+                    : 'Aún no. Repasa los pasos y vuelve a intentarlo.'}
                 </p>
               )}
             </section>
@@ -1499,7 +1594,9 @@ function Manual() {
                   text: str(d, 'text'),
                   for: str(d, 'for'),
                   steps: lines('steps'),
-                  ...(str(d, 'question') && options.length > 1 ? { question: str(d, 'question'), options } : {}),
+                  ...(str(d, 'question') && options.length > 1
+                    ? { question: str(d, 'question'), options }
+                    : {}),
                 },
                 next = editing < 0 ? [...guides, value] : guides.map((x, i) => (i === editing ? value : x))
               if (setExtra('equipo', 'manual', next, 'Manual actualizado')) {
@@ -1522,8 +1619,8 @@ function Manual() {
               <textarea name="steps" rows={4} defaultValue={guides[editing]?.steps?.join('\n')} />
             </label>
             <small>
-              Escribe {'{tasa}'}, {'{descuento}'}, {'{comision}'} o {'{horario}'} y el manual mostrará siempre el dato
-              vigente.
+              Escribe {'{tasa}'}, {'{descuento}'}, {'{comision}'} o {'{horario}'} y el manual mostrará siempre
+              el dato vigente.
             </small>
             <Field label="Pregunta para entrenar" name="question" defaultValue={guides[editing]?.question} />
             <label className="field">

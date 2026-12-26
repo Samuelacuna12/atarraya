@@ -17,8 +17,14 @@ test('Páginas · un dictado se vuelve una página completa y publicable', () =>
 })
 test('Páginas · conversar cambia, mueve y protege la compra', () => {
   assert.equal(L.converse(s, page, 'fondo oscuro').page?.theme, 'Noche')
-  assert.equal(L.converse(s, page, 'cambia el título a «Lista para el calor»').page?.sections![0].title, 'Lista para el calor')
-  assert.equal(L.converse(s, page, 'quita las preguntas').page?.sections!.some((x) => x.kind === 'Preguntas'), false)
+  assert.equal(
+    L.converse(s, page, 'cambia el título a «Lista para el calor»').page?.sections![0].title,
+    'Lista para el calor',
+  )
+  assert.equal(
+    L.converse(s, page, 'quita las preguntas').page?.sections!.some((x) => x.kind === 'Preguntas'),
+    false,
+  )
   assert.equal(L.converse(s, page, 'quita el precio').page, undefined)
   assert.equal(L.converse(s, page, 'pon las opiniones de primero').page?.sections![0].kind, 'Opiniones')
   assert.equal(L.converse(s, page, 'cámbiala para que venda la falda midi').page?.product, 'L108')

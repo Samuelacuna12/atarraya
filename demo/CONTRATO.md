@@ -117,3 +117,11 @@ await exportPNG('pieza', canvas)
 Desde la raíz ejecuta `npm run dev` (5211), `npm run typecheck`, `npm test` y `npm run build`.
 
 Para instalación y caché usa la compilación con `npm run preview -- --port 5211 --strictPort` en localhost o sirve el resultado por HTTPS. El trabajador de `demo/` incluye los módulos descubiertos al compilar y sus recursos importados. Los archivos estáticos adicionales sin importar requieren inclusión en `demo/pwa.js`. Los avisos del sistema se emiten desde una sesión abierta con permiso explícito.
+
+## Añadidos de los módulos
+
+- Una ruta `#<módulo>/publico/...` se dibuja a pantalla completa, sin menús. La usan Captación, Páginas de venta, Marketing y Google.
+- El CSS de cada módulo queda cargado al abrirlo. Usa siempre un prefijo propio: `cap-`, `pgs-`, `pg-`, `mkt-`, `ads-`, `img-`, `goo-`, `eq-`.
+- `Metrics`, `Meter`, `Segment`, `QR`, `copyText`, `matches`, `AIPrice` y `Confirm` con `tone` son compartidos.
+- `pieceOf`, `PieceView`, `drawPiece`, `drawFrame`, `formats` y `looks` dibujan toda imagen o video con la marca guardada en `imagenes.marca`. `drawPiece` no altera el producto.
+- Guardar una pieza la deja sin aprobar y guardar una reseña deja su respuesta sin publicar. Ambas pasan por `solicitar` y `aprobar`.

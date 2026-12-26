@@ -252,14 +252,22 @@ function Player({ m, origin, preview = false }: { m: Magnet; origin: string; pre
                 if (setExtra('captacion', 'dudosos', value)) send('duda')
                 return
               }
-              if (dispatch({ type: 'responderIman', id: m.id, name, phone, answers, origin, consent: true })) {
+              if (
+                dispatch({ type: 'responderIman', id: m.id, name, phone, answers, origin, consent: true })
+              ) {
                 remember(getState().leads[0].client)
                 send('si')
               }
             })}
           >
             <Field label="Tu nombre" name="name" required autoComplete={preview ? 'off' : 'name'} />
-            <Field label="Tu WhatsApp" name="phone" type="tel" required autoComplete={preview ? 'off' : 'tel'} />
+            <Field
+              label="Tu WhatsApp"
+              name="phone"
+              type="tel"
+              required
+              autoComplete={preview ? 'off' : 'tel'}
+            />
             <Field label="Acepto que me escriban por WhatsApp" type="checkbox" required />
             <button className="cap-main">Ver mi resultado</button>
           </form>
@@ -446,7 +454,13 @@ function Builder({ id, kind }: { id: string; kind?: Kind }) {
                       aria-pressed={m.kind === k}
                       onClick={() => {
                         if (k !== m.kind)
-                          set({ ...m, gentle: undefined, results: undefined, product: undefined, ...draft(s, '', k) })
+                          set({
+                            ...m,
+                            gentle: undefined,
+                            results: undefined,
+                            product: undefined,
+                            ...draft(s, '', k),
+                          })
                       }}
                     >
                       <Icon />
@@ -458,7 +472,11 @@ function Builder({ id, kind }: { id: string; kind?: Kind }) {
                   )
                 })}
               </div>
-              <Field label="Nombre que verán" value={m.name} onChange={(e) => change({ name: e.target.value })} />
+              <Field
+                label="Nombre que verán"
+                value={m.name}
+                onChange={(e) => change({ name: e.target.value })}
+              />
               <Field
                 label="Promesa en una frase"
                 value={m.intro ?? ''}
@@ -477,7 +495,8 @@ function Builder({ id, kind }: { id: string; kind?: Kind }) {
                         <IconButton
                           label={'Subir pregunta ' + (i + 1)}
                           onClick={() => {
-                            const swap = <T,>(l: T[]) => l.map((x, j) => (j === i ? l[i - 1] : j === i - 1 ? l[i] : x))
+                            const swap = <T,>(l: T[]) =>
+                              l.map((x, j) => (j === i ? l[i - 1] : j === i - 1 ? l[i] : x))
                             change({ questions: swap(m.questions), options: swap(options) })
                           }}
                         >
@@ -551,7 +570,10 @@ function Builder({ id, kind }: { id: string; kind?: Kind }) {
               <Button
                 disabled={m.questions.length >= 6}
                 onClick={() =>
-                  change({ questions: [...m.questions, '¿Qué más quieres saber?'], options: [...options, ['Sí', 'No']] })
+                  change({
+                    questions: [...m.questions, '¿Qué más quieres saber?'],
+                    options: [...options, ['Sí', 'No']],
+                  })
                 }
               >
                 <Plus />
@@ -572,7 +594,9 @@ function Builder({ id, kind }: { id: string; kind?: Kind }) {
                       rows={2}
                       value={m.results?.[i] ?? ''}
                       onChange={(e) =>
-                        change({ results: [0, 1, 2].map((j) => (j === i ? e.target.value : (m.results?.[j] ?? ''))) })
+                        change({
+                          results: [0, 1, 2].map((j) => (j === i ? e.target.value : (m.results?.[j] ?? ''))),
+                        })
                       }
                     />
                   </label>
@@ -637,15 +661,25 @@ function Builder({ id, kind }: { id: string; kind?: Kind }) {
               {[
                 ['Tiene un nombre claro', !!m.name.trim()],
                 ['Dice qué van a recibir', !!m.intro?.trim()],
-                ['Cada pregunta tiene opciones completas', options.every((o) => o.length !== 1 && o.every((x) => x.trim()))],
-                ['Hay existencia para el resultado', !m.product || s.moves.some((x) => x.sku.startsWith(m.product! + ':'))],
+                [
+                  'Cada pregunta tiene opciones completas',
+                  options.every((o) => o.length !== 1 && o.every((x) => x.trim())),
+                ],
+                [
+                  'Hay existencia para el resultado',
+                  !m.product || s.moves.some((x) => x.sku.startsWith(m.product! + ':')),
+                ],
               ].map(([text, ok]) => (
                 <div className="cap-check" key={text as string}>
                   <span className={'tile ' + (ok ? '' : 'amber')}>{ok ? <Check /> : <X />}</span>
                   {text}
                 </div>
               ))}
-              <Select label="Lugar principal" value={m.origin} onChange={(e) => change({ origin: e.target.value })}>
+              <Select
+                label="Lugar principal"
+                value={m.origin}
+                onChange={(e) => change({ origin: e.target.value })}
+              >
                 {[...new Set([m.origin, ...origins])].map((o) => (
                   <option key={o}>{o}</option>
                 ))}
@@ -927,7 +961,9 @@ function Results() {
     places = [
       ...new Set([
         ...s.leads.map((l) => l.origin),
-        ...Object.values(extra<Record<string, Record<string, number>>>(s, 'captacion', 'visitas', {})).flatMap(Object.keys),
+        ...Object.values(
+          extra<Record<string, Record<string, number>>>(s, 'captacion', 'visitas', {}),
+        ).flatMap(Object.keys),
       ]),
     ]
       .map((o) => {
@@ -963,7 +999,11 @@ function Results() {
                 <i style={{ width: Math.max(4, percent(x.value, f.steps[0].value)) + '%' }}>
                   <b>{x.value}</b>
                 </i>
-                <small>{i ? percent(x.value, f.steps[i - 1].value) + ' % del paso anterior' : 'Desde todos los lugares'}</small>
+                <small>
+                  {i
+                    ? percent(x.value, f.steps[i - 1].value) + ' % del paso anterior'
+                    : 'Desde todos los lugares'}
+                </small>
               </div>
             ))}
           </div>
@@ -1006,9 +1046,7 @@ function Week() {
       <header>
         <div>
           <h2>Consigue clientes esta semana sin pagar anuncios</h2>
-          <p>
-            {done === 7 ? 'Plan completo. Repite con otro imán.' : done + ' de 7 pasos listos'}
-          </p>
+          <p>{done === 7 ? 'Plan completo. Repite con otro imán.' : done + ' de 7 pasos listos'}</p>
         </div>
         <Meter value={done} max={7} label="Avance del plan" />
       </header>
@@ -1026,7 +1064,10 @@ function Week() {
                   Ya lo hice
                 </Button>
               )}
-              <a className={'btn ' + (d.done ? 'cap-open ' : '') + (i === current ? 'primary' : '')} href={'#' + d.href}>
+              <a
+                className={'btn ' + (d.done ? 'cap-open ' : '') + (i === current ? 'primary' : '')}
+                href={'#' + d.href}
+              >
                 {i === current ? 'Hacerlo' : 'Abrir'}
               </a>
             </div>
@@ -1092,7 +1133,11 @@ export default function Capture() {
           <Metrics
             items={[
               { label: 'Abrieron', value: all.steps[0].value },
-              { label: 'Prospectos', value: all.leads.length, hint: percent(all.leads.length, all.steps[0].value) + ' % termina' },
+              {
+                label: 'Prospectos',
+                value: all.leads.length,
+                hint: percent(all.leads.length, all.steps[0].value) + ' % termina',
+              },
               { label: 'Ventas', value: money(all.money), hint: all.sales.length + ' pedidos pagados' },
               { label: 'Último prospecto', value: s.leads[0] ? date(s.leads[0].at) : '–' },
             ]}

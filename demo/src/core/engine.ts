@@ -849,7 +849,9 @@ function apply(s: State, a: Action) {
     case 'cargarBanco':
       check(
         a.lines.length &&
-          a.lines.every((l) => Number.isFinite(l.at) && Number.isSafeInteger(l.amount) && l.amount && value(l.memo)),
+          a.lines.every(
+            (l) => Number.isFinite(l.at) && Number.isSafeInteger(l.amount) && l.amount && value(l.memo),
+          ),
         'Cada movimiento necesita fecha, importe y concepto.',
       )
       for (const l of a.lines) s.bank.unshift({ ...l, id: key(s, 'BC') })

@@ -208,7 +208,8 @@ function PayLink({ o, close }: { o: Order; close: () => void }) {
       <div className="paylink">
         <div className="stack">
           <p>
-            El cliente ve el monto a la tasa del día en que paga. Hoy son <b>{number(s.settings.rate)} Bs/$</b>.
+            El cliente ve el monto a la tasa del día en que paga. Hoy son{' '}
+            <b>{number(s.settings.rate)} Bs/$</b>.
           </p>
           <code>{url}</code>
           <Button
@@ -324,7 +325,12 @@ function PayLink({ o, close }: { o: Order; close: () => void }) {
               >
                 <div className="pick">
                   {Object.keys(defaults).map((k) => (
-                    <button key={k} type="button" aria-pressed={k === method} onClick={() => set(k as Method)}>
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={k === method}
+                      onClick={() => set(k as Method)}
+                    >
                       {k}
                     </button>
                   ))}
@@ -350,7 +356,10 @@ function NoteForm({ o, close }: { o: Order; close: () => void }) {
   const s = useStore()
   return (
     <Modal title="Nota de crédito o débito" close={close}>
-      <p>Una nota de crédito baja lo que debe el cliente. Una de débito lo sube. Saldo actual: {money(due(s, o))}.</p>
+      <p>
+        Una nota de crédito baja lo que debe el cliente. Una de débito lo sube. Saldo actual:{' '}
+        {money(due(s, o))}.
+      </p>
       <form
         onSubmit={submit((d) => {
           if (
@@ -540,7 +549,14 @@ function FromChat() {
       { type: 'mensaje', value: { client: id, channel: 'WhatsApp', kind: 'Cliente', text } },
       {
         type: 'crearPedido',
-        value: { client: id, branch: client.branch, seller: client.owner, lines, source: 'WhatsApp', stage: 'Pedido' },
+        value: {
+          client: id,
+          branch: client.branch,
+          seller: client.owner,
+          lines,
+          source: 'WhatsApp',
+          stage: 'Pedido',
+        },
       },
       { type: 'emitirFactura', id: orderId },
     ]
@@ -575,7 +591,12 @@ function FromChat() {
           </div>
           <label className="client-says">
             <span className="hidden-label">Mensaje del cliente</span>
-            <textarea rows={4} value={text} disabled={!!order} onChange={(e) => restart(id, e.target.value)} />
+            <textarea
+              rows={4}
+              value={text}
+              disabled={!!order}
+              onChange={(e) => restart(id, e.target.value)}
+            />
           </label>
           <div className="stack found" aria-live="polite">
             {reading.found.map((x) => (
@@ -670,7 +691,9 @@ function FromChat() {
                       min={1}
                       aria-label={'Cantidad de ' + productOf(s, l.sku).name}
                       value={l.qty || ''}
-                      onChange={(e) => adjust(lines.map((x, j) => (i === j ? { ...x, qty: +e.target.value } : x)))}
+                      onChange={(e) =>
+                        adjust(lines.map((x, j) => (i === j ? { ...x, qty: +e.target.value } : x)))
+                      }
                     />
                     <b>{money(productOf(s, l.sku).price * l.qty)}</b>
                   </div>
@@ -706,7 +729,9 @@ function ConfirmPayments() {
     list = all.filter((r) => r.status === 'Por confirmar'),
     past = all.filter((r) => r.status !== 'Por confirmar')
   function decide(r: Report, ok: boolean) {
-    const value = reports(s).map((x) => (x.id === r.id ? { ...x, status: ok ? 'Confirmado' : 'Rechazado' } : x))
+    const value = reports(s).map((x) =>
+      x.id === r.id ? { ...x, status: ok ? 'Confirmado' : 'Rechazado' } : x,
+    )
     const o = byId(s.orders, r.order)
     const actions: Action[] = [{ type: 'extra', module: 'facturacion', key: 'reportados', value }]
     if (ok)
@@ -715,10 +740,7 @@ function ConfirmPayments() {
         id: o.id,
         parts: [{ method: r.method, amount: r.amount, reference: r.reference }],
       })
-    dispatch(
-      actions,
-      ok ? 'Pago confirmado' : 'Pago rechazado',
-    )
+    dispatch(actions, ok ? 'Pago confirmado' : 'Pago rechazado')
   }
   return (
     <div className="stack">
@@ -830,8 +852,14 @@ function Receivable() {
           <small>Te deben</small>
           <h2 className="big">{money(all)}</h2>
         </div>
-        <div className="aging" role="img" aria-label={groups.map((g) => g.name + ' ' + money(g.value)).join(', ')}>
-          {groups.map((g, i) => g.value > 0 && <i key={g.name} className={'a' + i} style={{ flex: g.value }} />)}
+        <div
+          className="aging"
+          role="img"
+          aria-label={groups.map((g) => g.name + ' ' + money(g.value)).join(', ')}
+        >
+          {groups.map(
+            (g, i) => g.value > 0 && <i key={g.name} className={'a' + i} style={{ flex: g.value }} />,
+          )}
         </div>
         <div className="spread aging-keys">
           {groups.map((g, i) => (
@@ -846,7 +874,9 @@ function Receivable() {
           list.map((o) => {
             const f = invoice(s, o)!,
               c = byId(s.clients, o.client),
-              asked = s.approvals.find((a) => a.kind === 'Cobro' && a.ref === o.id && a.status !== 'Cancelada')
+              asked = s.approvals.find(
+                (a) => a.kind === 'Cobro' && a.ref === o.id && a.status !== 'Cancelada',
+              )
             return (
               <div className="debt" key={o.id}>
                 <Avatar name={c.name} />
@@ -1085,7 +1115,8 @@ export default function Billing() {
   const month = s.payments.filter(
       (p) =>
         !p.void &&
-        date(p.at, { month: 'numeric', year: 'numeric' }) === date(s.now, { month: 'numeric', year: 'numeric' }) &&
+        date(p.at, { month: 'numeric', year: 'numeric' }) ===
+          date(s.now, { month: 'numeric', year: 'numeric' }) &&
         scoped(s, [byId(s.orders, p.order)]).length,
     ),
     owed = pending(s),
@@ -1100,7 +1131,18 @@ export default function Billing() {
   }
   function download() {
     exportCSV('facturas', [
-      ['Factura', 'Pedido', 'Fecha', 'Cliente', 'Estado', 'Base USD', 'IVA USD', 'Total USD', 'Tasa', 'Total Bs'],
+      [
+        'Factura',
+        'Pedido',
+        'Fecha',
+        'Cliente',
+        'Estado',
+        'Base USD',
+        'IVA USD',
+        'Total USD',
+        'Tasa',
+        'Total Bs',
+      ],
       ...s.invoices.map((x) => {
         const o = byId(s.orders, x.order),
           n = total(s, o),
@@ -1168,11 +1210,10 @@ export default function Billing() {
               },
               {
                 label: 'Método más usado',
-                value:
-                  [...methods].sort(
-                    (a, b) =>
-                      month.filter((p) => p.method === b).length - month.filter((p) => p.method === a).length,
-                  )[0],
+                value: [...methods].sort(
+                  (a, b) =>
+                    month.filter((p) => p.method === b).length - month.filter((p) => p.method === a).length,
+                )[0],
                 hint: 'Este mes',
               },
             ]}

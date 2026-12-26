@@ -29,7 +29,10 @@ test('Marketing · la comparación no recibe mensaje y mide compras reales', () 
     got = c.messages.filter((m) => m.text === 'Hola').map((m) => m.client)
   assert.equal(got.length, ids.length - control.length)
   assert.ok(!got.some((id) => control.includes(id)))
-  const r = L.outcome(s, s.promos.find((p) => p.id === 'PR0')!)
+  const r = L.outcome(
+    s,
+    s.promos.find((p) => p.id === 'PR0')!,
+  )
   assert.ok(r.sent.people > 10 && r.control.people >= 5)
 })
 test('Marketing · referido y premio suman saldo que cuadra con Contable', () => {
@@ -38,7 +41,14 @@ test('Marketing · referido y premio suman saldo que cuadra con Contable', () =>
   assert.ok(x.pending.length > 0)
   const y = run(
     s,
-    x.pending.map((o) => ({ type: 'abonarSaldo', client: a.client, amount: 100, reason: 'Referido ' + o.id, branch: o.branch, reward: true })),
+    x.pending.map((o) => ({
+      type: 'abonarSaldo',
+      client: a.client,
+      amount: 100,
+      reason: 'Referido ' + o.id,
+      branch: o.branch,
+      reward: true,
+    })),
   )
   assert.equal(L.affiliate(y, a).due, 0)
   assert.equal(credit(y, a.client) - credit(s, a.client), x.pending.length * 100)

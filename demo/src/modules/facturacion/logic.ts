@@ -31,7 +31,16 @@ export function taxes(amount: number, rate: number) {
   const base = Math.round((amount * 100) / (100 + rate))
   return { base, tax: amount - base }
 }
-const words: Record<string, number> = { un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, docena: 12 }
+const words: Record<string, number> = {
+  un: 1,
+  una: 1,
+  dos: 2,
+  tres: 3,
+  cuatro: 4,
+  cinco: 5,
+  seis: 6,
+  docena: 12,
+}
 const stop = new Set(['de', 'la', 'el', 'para', 'con', 'en', 'las', 'los'])
 const stem = (w: string) => (w.length > 3 ? w.replace(/(es|s)$/, '') : w)
 export type Reading = {
@@ -42,7 +51,12 @@ export type Reading = {
 }
 /** Convierte lo que pidió el cliente en líneas de pedido. Si falta un dato, lo dice en vez de suponerlo. */
 export function readChat(s: State, client: Client, text: string): Reading {
-  const q = ' ' + normalize(text).replace(/[^a-z0-9ñ\s]/g, ' ').replace(/\s+/g, ' ') + ' ',
+  const q =
+      ' ' +
+      normalize(text)
+        .replace(/[^a-z0-9ñ\s]/g, ' ')
+        .replace(/\s+/g, ' ') +
+      ' ',
     found: Reading['found'] = [],
     missing: string[] = []
   const tokens = q.trim().split(' ').map(stem)
@@ -53,7 +67,12 @@ export function readChat(s: State, client: Client, text: string): Reading {
         .filter((w) => !stop.has(w))
         .map(stem)
       const at = parts.map((w) => tokens.indexOf(w))
-      return { p, parts, hits: at.filter((i) => i >= 0).length, at: Math.min(...at.filter((i) => i >= 0), 999) }
+      return {
+        p,
+        parts,
+        hits: at.filter((i) => i >= 0).length,
+        at: Math.min(...at.filter((i) => i >= 0), 999),
+      }
     })
     .filter((x) => x.hits === x.parts.length)
     .sort((a, b) => a.at - b.at)
@@ -66,7 +85,9 @@ export function readChat(s: State, client: Client, text: string): Reading {
     const size = after.find((w) => ['s', 'm', 'l', 'xl'].includes(w))?.toUpperCase()
     const wanted = size ?? client.size
     const variant =
-      x.p.variants.find((v) => v.startsWith(wanted + ' ') && after.some((w) => normalize(v).includes(w) && w.length > 3)) ??
+      x.p.variants.find(
+        (v) => v.startsWith(wanted + ' ') && after.some((w) => normalize(v).includes(w) && w.length > 3),
+      ) ??
       x.p.variants.find((v) => v.startsWith(wanted + ' ')) ??
       x.p.variants[0]
     const sku = x.p.id + ':' + variant,
@@ -74,7 +95,12 @@ export function readChat(s: State, client: Client, text: string): Reading {
       available = stock(s, sku)
     if (available < qty)
       missing.push('Quedan ' + available + ' de ' + x.p.name.toLowerCase() + ' ' + variant + '.')
-    found.push({ sku, qty, available, why: size ? 'Talla ' + size + ' del mensaje' : 'Talla ' + wanted + ' de su ficha' })
+    found.push({
+      sku,
+      qty,
+      available,
+      why: size ? 'Talla ' + size + ' del mensaje' : 'Talla ' + wanted + ' de su ficha',
+    })
   }
   if (!found.length) missing.push('El mensaje no nombra un producto del catálogo. Elígelo a mano.')
   const method: Method | undefined = /pago movil/.test(q)
@@ -141,7 +167,9 @@ export const collectable = (s: State) =>
     (o) =>
       age(s, invoice(s, o)!.at) >= graceDays(s) &&
       byId(s.clients, o.client).consent &&
-      !s.approvals.some((a) => a.kind === 'Cobro' && a.ref === o.id && ['Pendiente', 'Aprobada'].includes(a.status)),
+      !s.approvals.some(
+        (a) => a.kind === 'Cobro' && a.ref === o.id && ['Pendiente', 'Aprobada'].includes(a.status),
+      ),
   )
 export const deadline2027 = Date.parse('2027-04-19T00:00:00-04:00')
 export type Company = { name: string; rif: string; address: string; phone: string; email: string }
@@ -172,7 +200,9 @@ export function readiness(s: State) {
       key: 'ventas',
       title: 'Todas las ventas cobradas tienen factura',
       ok: !withoutInvoice,
-      help: withoutInvoice ? 'Faltan ' + withoutInvoice + ' facturas.' : invoices.length + ' facturas emitidas.',
+      help: withoutInvoice
+        ? 'Faltan ' + withoutInvoice + ' facturas.'
+        : invoices.length + ' facturas emitidas.',
       auto: true,
     },
     {

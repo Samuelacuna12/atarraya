@@ -14,226 +14,15 @@ import {
   Confirm,
   submit,
   str,
-  Header,
-  Card,
-  Heading,
-  ProductArt,
-  byId,
-  profit,
-  cash,
-  stamps,
-  short,
-  money,
-  bolivars,
-  library,
-  scoped,
-  adStatus,
-  adProfit,
-  pageStatus,
-  payrollTotal,
   branches,
   go,
 } from './core'
-import type { ModuleId, Role, Scope, Settings as Config } from './core'
+import type { Role, Scope, Settings as Config } from './core'
 import { directory } from './modules'
-import { AIPrice, SwipeActions, useRoute } from './core'
+import { AIPrice, SwipeActions } from './core'
 import { Alerts, Preferences } from './Alerts'
-export type Panel =
-  ModuleId | 'buscar' | 'avisos' | 'aprobar' | 'asistente' | 'ajustes' | 'cuenta' | 'tasa' | 'tiendas'
+export type Panel = 'buscar' | 'avisos' | 'aprobar' | 'asistente' | 'ajustes' | 'cuenta' | 'tasa' | 'tiendas'
 
-export function Overview({ id, open }: { id: ModuleId; open: (p: Panel) => void }) {
-  const s = useStore()
-  return (
-    <>
-      <Header title={directory[id][0]} subtitle="Casa Lino" />
-      <Card>
-        <Heading title={id === 'facturacion' ? 'Facturas' : 'Actividad de la empresa'}></Heading>
-        <Records id={id} open={open} />
-      </Card>
-      {(id === 'paginas' || id === 'anuncios' || id === 'marketing') && (
-        <Card className="library">
-          <Heading title="Piezas aprobadas" />
-          <div className="row">
-            {library(s, id).map((a) => (
-              <a className="row inset" key={a.id} href={'#inventario/productos/' + a.product}>
-                <ProductArt p={byId(s.products, a.product)} />
-                <span>
-                  {a.name}
-                  <small>
-                    {a.format} · {a.copy}
-                  </small>
-                </span>
-              </a>
-            ))}
-          </div>
-        </Card>
-      )}
-    </>
-  )
-}
-function Records({ id, open }: { id: ModuleId; open: (p: Panel) => void }) {
-  const s = useStore(),
-    [, , ref] = useRoute()
-  switch (id) {
-    case 'contable':
-      return (
-        <>
-          <Row title="Ganancia de los últimos 7 días">{money(profit(s))}</Row>
-          <Row title="Caja">{money(cash(s))}</Row>
-          {scoped(s, s.entries)
-            .slice(0, 30)
-            .map((e) => (
-              <Row
-                key={e.id}
-                title={e.memo}
-                description={short(e.at) + ' · Debe ' + e.debit + ' · Haber ' + e.credit}
-              >
-                {money(e.amount)}
-              </Row>
-            ))}
-        </>
-      )
-    case 'anuncios':
-      return s.ads
-        .filter((a) => !ref || a.id === ref)
-        .map((a) => (
-          <Row
-            key={a.id}
-            title={a.name}
-            description={a.network + ' · ' + adStatus(s, a) + ' · Ganancia ' + money(adProfit(s, a.id))}
-            href={'#inventario/productos/' + a.product}
-          >
-            Tope {money(a.cap)}
-          </Row>
-        ))
-    case 'facturacion':
-      return scoped(s, s.orders)
-        .filter((o) => s.invoices.some((f) => f.order === o.id))
-        .map((o) => {
-          const f = s.invoices.find((f) => f.order === o.id)!
-          return (
-            <Row
-              key={o.id}
-              title={f.id + ' · ' + byId(s.clients, o.client).name}
-              description={o.stage + ' · ' + bolivars(f.amount, f.rate)}
-              href={'#ventas/pedidos/' + o.id}
-            >
-              {money(f.amount)}
-            </Row>
-          )
-        })
-    case 'marketing':
-      return (
-        <>
-          {!ref &&
-            s.promos.map((p) => (
-              <Row key={p.id} title={p.name} description={p.text}>
-                {short(p.due)}
-              </Row>
-            ))}
-          {s.reminders
-            .filter((r) => !ref || r.order === ref)
-            .slice()
-            .reverse()
-            .slice(0, 25)
-            .map((r) => (
-              <Row
-                key={r.order + r.product}
-                title={byId(s.clients, r.client).name}
-                description={byId(s.products, r.product).name + ' · ' + stamps(s, r.client) + ' sellos'}
-                href={'#crm/bandeja/' + r.client}
-              >
-                Recompra · {short(r.due)}
-              </Row>
-            ))}
-        </>
-      )
-    case 'captacion':
-      return (
-        <>
-          {s.magnets.map((m) => (
-            <Row key={m.id} title={m.name} description={m.kind + ' · ' + m.origin}>
-              {s.leads.filter((x) => x.magnet === m.id).length} prospectos
-            </Row>
-          ))}
-          {s.leads.map((l, i) => (
-            <Row
-              key={i}
-              title={byId(s.clients, l.client).name}
-              description={l.answers.join(' · ')}
-              href={'#crm/bandeja/' + l.client}
-            />
-          ))}
-        </>
-      )
-    case 'paginas':
-      return s.pages.map((p) => (
-        <Row
-          key={p.id}
-          icon={<ProductArt p={byId(s.products, p.product)} />}
-          title={p.name}
-          description={p.visits + ' visitas · ' + pageStatus(s, p.id)}
-          href={'#inventario/productos/' + p.product}
-        >
-          {money(byId(s.products, p.product).price)}
-        </Row>
-      ))
-    case 'imagenes':
-      return s.assets.map((p) => (
-        <Row
-          key={p.id}
-          icon={<ProductArt p={byId(s.products, p.product)} />}
-          title={p.name}
-          description={p.format + ' · ' + (p.approved ? 'Aprobada' : 'Borrador')}
-          href={'#inventario/productos/' + p.product}
-        />
-      ))
-    case 'google':
-      return (
-        <>
-          <Row title={s.google.name} description={s.google.address + ' · ' + s.google.hours} />
-          {s.reviews
-            .filter((r) => !ref || r.id === ref)
-            .map((r) => (
-              <Row key={r.id} title={r.author + ' · ' + r.stars + '/5'} description={r.text} />
-            ))}
-        </>
-      )
-    case 'equipo':
-      return (
-        <>
-          {!ref &&
-            s.tasks
-              .filter((t) => !t.client && !t.done)
-              .map((t) => (
-                <Row
-                  key={t.id}
-                  title={t.title}
-                  description={short(t.due) + ' · ' + byId(s.people, t.owner).name}
-                />
-              ))}
-          {!ref && <p>Nómina</p>}
-          {!ref &&
-            s.payrolls.map((x) => (
-              <Row
-                key={x.id}
-                title={x.period + ' · ' + (x.paidAt ? 'Pagada' : 'Pendiente')}
-                description={money(payrollTotal(s, x))}
-                onClick={!x.paidAt && s.role === 'Dueño' ? () => open('aprobar') : undefined}
-              />
-            ))}
-          {scoped(s, s.people)
-            .filter((x) => !ref || x.id === ref)
-            .map((p) => (
-              <Row key={p.id} title={p.name} description={p.job + ' · ' + p.shift}>
-                {money(p.salary)}
-              </Row>
-            ))}
-        </>
-      )
-  }
-  return null
-}
 function SearchBox({ close }: { close: () => void }) {
   const s = useStore(),
     [q, set] = useState(''),
@@ -469,9 +258,12 @@ export function Panels({
     tasa: 'Tasa del día',
     tiendas: 'Sucursal',
   }
-  const title = panel in directory ? directory[panel as ModuleId][0] : titles[panel as keyof typeof titles]
   return (
-    <Modal title={title} close={close} side={panel !== 'buscar' && panel !== 'tasa' && panel !== 'tiendas'}>
+    <Modal
+      title={titles[panel]}
+      close={close}
+      side={panel !== 'buscar' && panel !== 'tasa' && panel !== 'tiendas'}
+    >
       {panel === 'avisos' && <Alerts close={close} />}
       {panel === 'buscar' && <SearchBox close={close} />}
       {panel === 'asistente' && <Assistant close={close} />}
@@ -528,7 +320,6 @@ export function Panels({
           </a>
         </>
       )}
-      {panel in directory && <Records id={panel as ModuleId} open={open} />}
     </Modal>
   )
 }

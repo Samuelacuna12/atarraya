@@ -149,7 +149,10 @@ function Owner() {
                   <i>
                     <b
                       className="minus"
-                      style={{ width: n + '%', marginRight: Math.min(100 - n, percent(before, r.sales)) + '%' }}
+                      style={{
+                        width: n + '%',
+                        marginRight: Math.min(100 - n, percent(before, r.sales)) + '%',
+                      }}
                     />
                   </i>
                   <strong>{money(-c.amount)}</strong>
@@ -203,7 +206,14 @@ function Owner() {
               <div className="spread" key={x.label}>
                 <span>{x.label}</span>
                 <b>
-                  {money(x.value)} <small className="inline">{percent(x.value, sum(out, (y) => y.value))} %</small>
+                  {money(x.value)}{' '}
+                  <small className="inline">
+                    {percent(
+                      x.value,
+                      sum(out, (y) => y.value),
+                    )}{' '}
+                    %
+                  </small>
                 </b>
               </div>
             ))}
@@ -234,8 +244,18 @@ function Owner() {
 }
 
 const receipts = [
-  { shop: 'Envíos Carabobo', lines: ['3 entregas locales', 'La Trigaleña'], total: 'Bs 1.350,00', text: 'Envíos Carabobo, 3 entregas La Trigaleña 1350 Bs' },
-  { shop: 'Papelería Centro', lines: ['50 bolsas kraft', '1 rollo de etiquetas'], total: '$18,50', text: 'Papelería Centro, bolsas y etiquetas 18,50 $' },
+  {
+    shop: 'Envíos Carabobo',
+    lines: ['3 entregas locales', 'La Trigaleña'],
+    total: 'Bs 1.350,00',
+    text: 'Envíos Carabobo, 3 entregas La Trigaleña 1350 Bs',
+  },
+  {
+    shop: 'Papelería Centro',
+    lines: ['50 bolsas kraft', '1 rollo de etiquetas'],
+    total: '$18,50',
+    text: 'Papelería Centro, bolsas y etiquetas 18,50 $',
+  },
 ]
 const voices = [
   'Pagué 12 dólares de taxi para llevar mercancía a La Trigaleña',
@@ -581,7 +601,9 @@ function Books({ kind, param }: { kind: Report; param?: string }) {
     foot: React.ReactNode = null
   if (kind === 'diario') {
     heads = ['Fecha', 'Asiento', 'Debe', 'Haber', 'Concepto', 'Importe']
-    const list = scoped(s, s.entries).filter((e) => inside(e) && matches(q, e.id, e.memo, e.debit, e.credit, e.ref ?? ''))
+    const list = scoped(s, s.entries).filter(
+      (e) => inside(e) && matches(q, e.id, e.memo, e.debit, e.credit, e.ref ?? ''),
+    )
     rows = list.map((e) => ({
       key: e.id,
       href: origin(e),
@@ -596,7 +618,9 @@ function Books({ kind, param }: { kind: Report; param?: string }) {
   } else if (kind === 'mayor') {
     heads = ['Fecha', 'Concepto', 'Contrapartida', 'Debe', 'Haber', 'Saldo']
     let run = 0
-    const list = [...accountBook(s, account)].sort((a, b) => a.at - b.at || a.id.localeCompare(b.id, 'es', { numeric: true }))
+    const list = [...accountBook(s, account)].sort(
+      (a, b) => a.at - b.at || a.id.localeCompare(b.id, 'es', { numeric: true }),
+    )
     const all = list.map((e) => {
       const debit = e.debit === account
       run += debit ? e.amount : -e.amount
@@ -681,11 +705,20 @@ function Books({ kind, param }: { kind: Report; param?: string }) {
     rows.sort((a, b) => String(a.plain[0]).localeCompare(String(b.plain[0])))
   } else {
     heads = ['Fecha', 'Documento', kind === 'ventas' ? 'Cliente' : 'Proveedor', 'Base', 'IVA', 'Total']
-    const list = (kind === 'ventas' ? salesBook : purchaseBook)(s, span).filter((x) => matches(q, x.id, x.client))
+    const list = (kind === 'ventas' ? salesBook : purchaseBook)(s, span).filter((x) =>
+      matches(q, x.id, x.client),
+    )
     rows = list.map((x) => ({
       key: x.id,
       href: kind === 'ventas' ? '#facturacion/facturas/' + x.id : '#inventario/compras',
-      plain: [fullDate(x.at), x.id + (x.void ? ' · Anulada' : ''), x.client, usd(x.base), usd(x.tax), usd(x.amount)],
+      plain: [
+        fullDate(x.at),
+        x.id + (x.void ? ' · Anulada' : ''),
+        x.client,
+        usd(x.base),
+        usd(x.tax),
+        usd(x.amount),
+      ],
     }))
     foot = (
       <span>
@@ -752,8 +785,14 @@ function Books({ kind, param }: { kind: Report; param?: string }) {
             rows: shown.map((r) => ({
               key: r.key,
               cells: r.plain.map((v, i) =>
-                i === (kind === 'diario' || kind === 'ventas' ? 1 : kind === 'balance' ? -1 : ['comprobacion', 'mayor', 'cuentas'].includes(kind) ? 1 : 0) &&
-                r.href ? (
+                i ===
+                  (kind === 'diario' || kind === 'ventas'
+                    ? 1
+                    : kind === 'balance'
+                      ? -1
+                      : ['comprobacion', 'mayor', 'cuentas'].includes(kind)
+                        ? 1
+                        : 0) && r.href ? (
                   <a className="link" href={r.href}>
                     {cell(v, i)}
                   </a>
@@ -770,7 +809,17 @@ function Books({ kind, param }: { kind: Report; param?: string }) {
               nums = r.plain.flatMap((v, i) => (typeof v === 'number' ? [i] : []))
             const last = kind === 'resultados' ? 1 : nums.at(-1)!
             const title =
-              kind === 'diario' ? texts[4] : kind === 'mayor' ? texts[1] : kind === 'resultados' ? texts[0] : kind === 'balance' ? texts[1] || texts[0] : kind === 'ventas' || kind === 'compras' ? texts[2] : texts[1]
+              kind === 'diario'
+                ? texts[4]
+                : kind === 'mayor'
+                  ? texts[1]
+                  : kind === 'resultados'
+                    ? texts[0]
+                    : kind === 'balance'
+                      ? texts[1] || texts[0]
+                      : kind === 'ventas' || kind === 'compras'
+                        ? texts[2]
+                        : texts[1]
             const description =
               kind === 'diario'
                 ? texts[2] + ' → ' + texts[3] + ' · ' + texts[0]
@@ -810,7 +859,8 @@ function Reconcile() {
   const bank = open.find((b) => b.id === picked)
   const candidates = bank
     ? scoped(s, s.entries).filter(
-        (e) => !e.matched && bank.amount === (e.debit === 'Caja' ? e.amount : e.credit === 'Caja' ? -e.amount : 0),
+        (e) =>
+          !e.matched && bank.amount === (e.debit === 'Caja' ? e.amount : e.credit === 'Caja' ? -e.amount : 0),
       )
     : []
   return (
@@ -882,7 +932,10 @@ function Reconcile() {
                     <Button
                       tone="primary"
                       onClick={() =>
-                        dispatch({ type: 'conciliar', id: b.id, entry: suggestion.entry }, 'Movimiento emparejado')
+                        dispatch(
+                          { type: 'conciliar', id: b.id, entry: suggestion.entry },
+                          'Movimiento emparejado',
+                        )
                       }
                     >
                       Es este
@@ -902,7 +955,8 @@ function Reconcile() {
               key={e.id}
               className="list-row"
               onClick={() => {
-                if (dispatch({ type: 'conciliar', id: bank.id, entry: e.id }, 'Movimiento emparejado')) pick('')
+                if (dispatch({ type: 'conciliar', id: bank.id, entry: e.id }, 'Movimiento emparejado'))
+                  pick('')
               }}
             >
               <span className="grow">
@@ -1028,8 +1082,8 @@ function Taxes() {
           </div>
         </div>
         <p className="muted">
-          Se calcula con {number(s.settings.tax)} % incluido en los precios. Este dinero pasa por tu caja, pero no es
-          ganancia.
+          Se calcula con {number(s.settings.tax)} % incluido en los precios. Este dinero pasa por tu caja,
+          pero no es ganancia.
         </p>
         <div className="row">
           <a className="btn" href="#contable/reportes/ventas">
@@ -1057,7 +1111,15 @@ function Taxes() {
               </span>
               <span className="grow">
                 <b>{d.name}</b>
-                <small>{d.done ? 'Cumplido' : n < 0 ? 'Venció hace ' + -n + ' días' : n === 0 ? 'Vence hoy' : 'Faltan ' + n + ' días'}</small>
+                <small>
+                  {d.done
+                    ? 'Cumplido'
+                    : n < 0
+                      ? 'Venció hace ' + -n + ' días'
+                      : n === 0
+                        ? 'Vence hoy'
+                        : 'Faltan ' + n + ' días'}
+                </small>
               </span>
               <Button
                 aria-pressed={!!d.done}
@@ -1080,12 +1142,23 @@ function Taxes() {
         <Modal title="Nueva fecha" close={() => add(false)}>
           <form
             onSubmit={submit((d) => {
-              if (save([...list, { name: str(d, 'name'), due: fromInput(str(d, 'due') + 'T12:00') }], 'Fecha agregada'))
+              if (
+                save(
+                  [...list, { name: str(d, 'name'), due: fromInput(str(d, 'due') + 'T12:00') }],
+                  'Fecha agregada',
+                )
+              )
                 add(false)
             })}
           >
             <Field label="Obligación" name="name" required placeholder="Declaración de IVA" />
-            <Field label="Fecha" name="due" type="date" required defaultValue={localInput(s.now + 7 * day).slice(0, 10)} />
+            <Field
+              label="Fecha"
+              name="due"
+              type="date"
+              required
+              defaultValue={localInput(s.now + 7 * day).slice(0, 10)}
+            />
             <Button type="submit" tone="primary">
               Guardar fecha
             </Button>
@@ -1172,7 +1245,13 @@ export default function Accounting() {
     <div className="accounting">
       <Header
         title="Contable"
-        subtitle={phone ? 'Este mes ' + money(month.net) : accountant ? 'Libros y reportes de Casa Lino' : 'Tu dinero, explicado'}
+        subtitle={
+          phone
+            ? 'Este mes ' + money(month.net)
+            : accountant
+              ? 'Libros y reportes de Casa Lino'
+              : 'Tu dinero, explicado'
+        }
       >
         <Button tone="primary" onClick={() => spend('foto')}>
           <Plus />

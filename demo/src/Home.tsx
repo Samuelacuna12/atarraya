@@ -20,6 +20,7 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import {
+  go,
   useStore,
   Header,
   Card,
@@ -450,7 +451,7 @@ export default function Home({ open }: Open) {
           )}
           <div className="fig-row">
             {!seller ? (
-              <button onClick={() => open('contable')}>
+              <button onClick={() => go('contable')}>
                 <span>
                   <Wallet />
                   Caja
@@ -590,7 +591,7 @@ export default function Home({ open }: Open) {
               {today.length}
             </Row>
             {owner && (
-              <Row icon={<TrendingUp />} title="Campañas activas" onClick={() => open('anuncios')}>
+              <Row icon={<TrendingUp />} title="Campañas activas" onClick={() => go('anuncios')}>
                 {campaigns.length}
               </Row>
             )}
@@ -600,7 +601,7 @@ export default function Home({ open }: Open) {
               </Row>
             )}
             {!seller && (
-              <Row icon={<Users />} title="Nómina" onClick={() => open('equipo')}>
+              <Row icon={<Users />} title="Nómina" onClick={() => go('equipo', 'nomina')}>
                 {pay ? money(payrollTotal(s, pay)) : 'Al día'}
               </Row>
             )}

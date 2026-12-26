@@ -38,7 +38,12 @@ test('Contable · emparejar banco una sola vez y cerrar el mes bloquea asientos'
 test('Contable · impuestos por diferencia y compromisos restados de la caja', () => {
   const t = L.tax(s, L.range(s, 'mes'))
   assert.equal(t.due, Math.max(0, t.debit - t.credit))
-  const saved = run(s, { type: 'extra', module: 'equipo', key: 'ahorro', value: [{ period: '2026-11', amount: 9900 }] })
+  const saved = run(s, {
+    type: 'extra',
+    module: 'equipo',
+    key: 'ahorro',
+    value: [{ period: '2026-11', amount: 9900 }],
+  })
   assert.equal(sum(L.commitments(saved), (x) => x.value) - sum(L.commitments(s), (x) => x.value), 9900)
   assert.equal(cash(saved), cash(s))
 })

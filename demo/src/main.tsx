@@ -34,6 +34,7 @@ import {
   usePhone,
   Card,
   Row,
+  Empty,
 } from './core'
 import { Install, startApp } from './Install'
 import { Create } from './Create'
@@ -41,7 +42,7 @@ import { DailySummary, Preferences } from './Alerts'
 import { Decisions } from './Panels'
 
 import { directory, groups, modules } from './modules'
-import { Panels, Overview } from './Panels'
+import { Panels } from './Panels'
 import type { Panel } from './Panels'
 import Home from './Home'
 import '@fontsource-variable/urbanist'
@@ -318,8 +319,12 @@ function App() {
               </Card>
             ) : Screen ? (
               <Screen />
-            ) : id ? (
-              <Overview id={id} open={set} />
+            ) : path in modules ? (
+              <Empty title="Esta sección es del dueño">
+                <a className="btn" href="#inicio">
+                  Volver al inicio
+                </a>
+              </Empty>
             ) : (
               <Home open={set} />
             )}
