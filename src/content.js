@@ -99,7 +99,7 @@ export const groups = [
 export const steps = [
   ['Conocemos tu negocio.', 'Vemos cómo vendes, cobras y llevas tus cuentas.'],
   ['Pasamos tus datos.', 'Productos, clientes y precios, desde Excel, tu sistema actual o tu cuaderno.'],
-  ['Lo activamos contigo.', 'Empezamos por un módulo y tu equipo aprende usándolo.'],
+  ['Lo activamos contigo.', 'Empezamos con tus primeros módulos y tu equipo aprende usándolos.'],
   ['Mejoramos cada mes.', 'Revisamos qué funcionó y qué conviene conectar después.'],
 ]
 
@@ -110,7 +110,7 @@ export const questions = [
   ],
   [
     '¿Tengo que contratar los 12 módulos?',
-    'No. Puedes empezar con uno y sumar otros cuando los necesites.',
+    'No. Empiezas con 3 módulos, desde $69 al mes más IVA, y sumas otros cuando los necesites.',
   ],
   [
     '¿La IA se cobra aparte?',
@@ -127,4 +127,6 @@ export const questions = [
   ['¿Qué pasa con mis datos actuales?', 'Te ayudamos a pasarlos para que no empieces de cero.'],
 ]
 
-export const prices = [0, 29, 49, 69, 86, 103, 119, 129, 139, 149, 159, 169, 179]
+// El plan mínimo es de 3 módulos.
+export const minimum = 3
+export const prices = [0, 0, 0, 69, 86, 103, 119, 129, 139, 149, 159, 169, 179]

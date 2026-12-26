@@ -1,8 +1,9 @@
 import { system } from './system.js'
 import { masks } from './shapes.js'
-import { scenes, modules, steps, questions, prices, groups } from './content.js'
+import { scenes, modules, steps, questions, prices, minimum, groups } from './content.js'
 import { repeat, icon, panels, thumbnail } from './previews.js'
 
+const starter = ['CRM', 'Ventas', 'Inventario']
 const num = (i) => String(i + 1).padStart(2, '0')
 const piece = (i) =>
   `<div class="piece p${i}" aria-hidden="true"><div class="surface"></div><div class="face">${panels[i]}</div></div>`
@@ -114,7 +115,7 @@ export const sections = {
   options:
     grouped(
       (name, ids) =>
-        `<fieldset><legend>${name}</legend>${items(ids, (label, i) => `<label><input type="checkbox" value="${i}" ${i === 0 ? 'checked' : ''}><span>${icon('check')}</span>${label}</label>`)}</fieldset>`,
+        `<fieldset><legend>${name}</legend>${items(ids, (label, i) => `<label><input type="checkbox" value="${i}" ${starter.includes(label) ? 'checked' : ''}><span>${icon('check')}</span>${label}</label>`)}</fieldset>`,
     ) +
     '<button type="button" class="all">Quiero los 12 ' +
     icon('check') +
@@ -122,8 +123,8 @@ export const sections = {
   table:
     '<table><thead><tr><th>Módulos</th><th>Mensual</th><th>Anual</th></tr></thead><tbody>' +
     prices
-      .slice(1)
-      .map((p, i) => `<tr><td>${i + 1}</td><td>$${p}</td><td>$${p * 10}</td></tr>`)
+      .slice(minimum)
+      .map((p, i) => `<tr><td>${i + minimum}</td><td>$${p}</td><td>$${p * 10}</td></tr>`)
       .join('') +
     '</tbody></table>',
   threads: svg(

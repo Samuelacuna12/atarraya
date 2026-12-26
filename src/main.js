@@ -2,7 +2,7 @@ import { connectSystem } from './network.js'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
-import { prices, modules } from './content.js'
+import { prices, modules, minimum } from './content.js'
 import { animatePage } from './motion.js'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -154,20 +154,23 @@ chooseGroup(0)
 const checks = all('.options input')
 const threads = all('.weave path')
 const full = one('.all')
-const counter = { value: 29 }
+const counter = { value: prices[minimum] }
 function calculate(instant = false) {
   const count = checks.filter((input) => input.checked).length
   const annual = one('.period input:checked').value === '10'
   const total = prices[count] * (annual ? 10 : 1)
-  const empty = count === 0
+  const empty = count < minimum
+  const missing = count
+    ? `Elige ${minimum - count} más para completar el plan mínimo.`
+    : `Elige al menos ${minimum} módulos.`
   const unit = annual ? 'al año, más IVA. IA aparte' : 'al mes, más IVA. IA aparte'
   const amount = one('.amount span')
   full.setAttribute('aria-pressed', String(count === 12))
-  one('.unit').textContent = empty ? 'Elige tus módulos.' : unit
+  one('.unit').textContent = empty ? missing : unit
   one('.bill').classList.toggle('empty', empty)
   one('output').textContent = empty
-    ? 'Elige tus módulos.'
-    : `${count} ${count === 1 ? 'módulo' : 'módulos'}, $${total} ${unit}`
+    ? missing
+    : `${count} módulos, $${total} ${unit}`
   const animate = motion.matches && !instant
   gsap.to(counter, {
     value: total,
