@@ -37,6 +37,7 @@ export function allowed(role: Role, a: Action) {
       'notaFiscal',
       'registrarAsiento',
       'conciliar',
+      'cargarBanco',
       'cerrarMes',
       'crearTarea',
     ].includes(a.type)

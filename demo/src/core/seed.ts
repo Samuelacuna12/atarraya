@@ -207,8 +207,54 @@ export function seed(now = Date.now()): State {
     adjustments: [],
     extras: {
       'equipo.manual': [
-        { title: 'Apertura de tienda', text: 'Cuenta la caja y revisa las reservas del día.' },
-        { title: 'Entrega segura', text: 'Confirma el abono antes de entregar el pedido.' },
+        {
+          title: 'Apertura de tienda',
+          for: 'Todos',
+          text: 'Todo listo antes del primer cliente. Abrimos {horario}.',
+          steps: [
+            'Cuenta el efectivo de la caja y anótalo.',
+            'Revisa las reservas y promesas de hoy.',
+            'Confirma la tasa del día: {tasa}.',
+          ],
+          question: '¿Qué confirmas antes de atender al primer cliente?',
+          options: ['La tasa del día y las reservas', 'Solo la música de la tienda', 'Las ventas del mes'],
+        },
+        {
+          title: 'Entrega segura',
+          for: 'Ventas',
+          text: 'Una prenda sale de la tienda cuando el abono está confirmado.',
+          steps: [
+            'Pide la referencia completa del pago.',
+            'Compruébala en el banco, no en la captura.',
+            'Registra el pago y entrega el pedido.',
+          ],
+          question: 'El cliente te envía una captura. ¿Qué haces?',
+          options: ['Compruebo la referencia en el banco', 'Entrego y reviso luego', 'Le pido otra captura'],
+        },
+        {
+          title: 'Descuentos y cambios',
+          for: 'Ventas',
+          text: 'Puedes ofrecer hasta {descuento} sin consultar.',
+          steps: [
+            'Ofrece primero una prenda parecida.',
+            'Si hace falta, usa un descuento de hasta {descuento}.',
+            'Para algo mayor, pide aprobación.',
+          ],
+          question: 'Un cliente pide un descuento mayor al permitido. ¿Qué haces?',
+          options: ['Pido aprobación', 'Lo aplico para no perderlo', 'Cambio el precio del producto'],
+        },
+        {
+          title: 'Conteo de inventario',
+          for: 'Tienda',
+          text: 'Cinco minutos al día evitan sorpresas a fin de mes.',
+          steps: [
+            'Abre el conteo del día en Inventario.',
+            'Cuenta sin mirar la cifra del sistema.',
+            'Explica cada diferencia antes de guardar.',
+          ],
+          question: '¿Cuándo miras la cifra del sistema?',
+          options: ['Después de contar', 'Antes de contar', 'Nunca'],
+        },
       ],
       'equipo.reconocimientos': [
         { person: 'U2', text: 'Seguimiento de las reservas en tienda', at: now - day },
@@ -452,6 +498,17 @@ export function seed(now = Date.now()): State {
     { id: 'A2', title: 'Revisar historia de la colección', kind: 'Pieza', ref: 'B2', status: 'Pendiente' },
     { id: 'A3', title: 'Activar Estrena este viernes', kind: 'Anuncio', ref: 'AD3', status: 'Pendiente' },
   ]
+  const waiting = state.orders.filter((o) => o.stage === 'Pedido' && state.invoices.some((f) => f.order === o.id))
+  state.extras['facturacion.reportados'] = waiting.slice(0, 2).map((o, i) => ({
+    id: 'RP' + i,
+    order: o.id,
+    method: i ? 'Zelle' : 'Pago Móvil',
+    amount: o.lines.reduce((n, l) => n + l.price * l.qty, 0),
+    // La segunda referencia ya figura en otra venta y debe detectarse.
+    reference: i ? state.payments[4].reference : 'PM-58213',
+    at: now - (i + 1) * 2400000,
+    status: 'Por confirmar',
+  }))
   collect(state)
   return state
 }

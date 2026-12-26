@@ -1348,3 +1348,114 @@ form.row {
 .library {
   margin-top: 20px;
 }
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  padding: 18px 4px !important;
+  margin-bottom: 20px;
+}
+.metrics > * {
+  padding: 2px 22px;
+  border-left: 1px solid var(--line);
+}
+.metrics > :first-child {
+  border: 0;
+}
+.metrics span {
+  color: var(--muted);
+  font-weight: 620;
+  font-size: 0.94rem;
+}
+.metrics b {
+  display: block;
+  font-size: 1.72rem;
+  letter-spacing: -0.04em;
+  line-height: 1.25;
+}
+.warn {
+  color: #894300;
+}
+.meter {
+  display: block;
+  height: 8px;
+  width: 100%;
+  border-radius: 8px;
+  background: #e3e8f6;
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--blue);
+}
+.piece {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: var(--mist);
+}
+.qr {
+  display: block;
+  border-radius: 12px;
+  max-width: 100%;
+}
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(290px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.block {
+  width: 100%;
+}
+@media (max-width: 1100px) {
+  .two {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+@media (max-width: 720px) {
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 0;
+    margin-bottom: 14px;
+  }
+  .metrics > * {
+    padding: 0 15px;
+  }
+  .metrics > :nth-child(odd) {
+    border: 0;
+  }
+  .metrics b {
+    font-size: 1.36rem;
+  }
+}
+
+.segment {
+  display: flex;
+  background: #e9edf6;
+  border-radius: 13px;
+  padding: 4px;
+  max-width: 100%;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.segment button {
+  flex: 1;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  font-weight: 670;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.segment [aria-pressed='true'] {
+  background: white;
+  color: var(--blue);
+  box-shadow: 0 1px 4px #0a155226;
+}

@@ -344,7 +344,7 @@ function save(s: State, a: Extract<Action, { type: 'guardar' }>) {
       library(s, 'paginas').some((y) => y.id === x.asset),
       'Aprueba la pieza primero.',
     )
-  if ('product' in x) byId(s.products, x.product)
+  if ('product' in x && x.product) byId(s.products, x.product)
   switch (a.collection) {
     case 'clients': {
       const c = a.value
@@ -590,7 +590,7 @@ function apply(s: State, a: Action) {
       post(s, {
         branch: a.branch,
         ref,
-        debit: 'Caja',
+        debit: a.reward ? 'Gastos' : 'Caja',
         credit: 'Saldo a favor',
         amount: a.amount,
         memo: a.reason,
@@ -841,6 +841,15 @@ function apply(s: State, a: Action) {
       b.entry = e.id
       break
     }
+    case 'cargarBanco':
+      check(
+        a.lines.length &&
+          a.lines.every((l) => Number.isFinite(l.at) && Number.isSafeInteger(l.amount) && l.amount && value(l.memo)),
+        'Cada movimiento necesita fecha, importe y concepto.',
+      )
+      for (const l of a.lines) s.bank.unshift({ ...l, id: key(s, 'BC') })
+      event(s, 'contable', a.lines.length + ' movimientos del banco')
+      break
     case 'cerrarMes':
       check(
         /^\d{4}-(0[1-9]|1[0-2])$/.test(a.period) &&

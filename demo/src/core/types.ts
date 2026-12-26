@@ -217,6 +217,25 @@ export interface Magnet {
   questions: string[]
   live: boolean
   origin: string
+  options?: string[][]
+  product?: string
+  intro?: string
+}
+export const sectionKinds = [
+  'Portada',
+  'Beneficios',
+  'Precio',
+  'Texto',
+  'Opiniones',
+  'Preguntas',
+  'Entrega',
+] as const
+export type SectionKind = (typeof sectionKinds)[number]
+export interface Section {
+  id: string
+  kind: SectionKind
+  title: string
+  text: string
 }
 export interface Page {
   id: string
@@ -227,6 +246,8 @@ export interface Page {
   live: boolean
   visits: number
   asset?: string
+  sections?: Section[]
+  theme?: 'Claro' | 'Noche' | 'Arena'
 }
 export interface Ad {
   id: string
@@ -240,6 +261,7 @@ export interface Ad {
   paused: boolean
   asset?: string
   copy: string
+  angle?: string
 }
 export interface Asset {
   id: string
@@ -250,6 +272,9 @@ export interface Asset {
   approved: boolean
   photo?: string
   profile: string
+  look?: 'Editorial' | 'Vitrina' | 'Cartel'
+  variant?: string
+  detail?: string
 }
 export interface Promo {
   id: string
@@ -429,12 +454,13 @@ export type Action =
   | { type: 'comprar'; approval?: boolean; branch: Branch; lines: Line[]; supplier: string }
   | { type: 'registrarAsiento'; value: Pick<Entry, 'debit' | 'credit' | 'amount' | 'memo' | 'branch'> }
   | { type: 'conciliar'; id: string; entry: string }
+  | { type: 'cargarBanco'; lines: { at: number; amount: number; memo: string }[] }
   | { type: 'cerrarMes'; period: string }
   | { type: 'mensaje'; value: Omit<Message, 'at' | 'id'> }
   | { type: 'consentimiento'; id: string; allow: boolean }
   | { type: 'crearTarea'; value: Omit<Task, 'id' | 'done'> }
   | { type: 'agente'; value: Agent }
-  | { type: 'abonarSaldo'; client: string; amount: number; reason: string; branch: Branch }
+  | { type: 'abonarSaldo'; client: string; amount: number; reason: string; branch: Branch; reward?: boolean }
   | { type: 'repetirPedido'; id: string }
   | { type: 'espera'; client: string; sku: string }
   | {

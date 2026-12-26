@@ -4,7 +4,7 @@ import { visibleAlerts, resting, defaultPreferences, collect } from './alerts'
 import { seed } from './seed'
 import { run } from './engine'
 import type { State, Action } from './types'
-const key = 'atarraya.demo.v2'
+const key = 'atarraya.demo.v3'
 let memory = false
 function read(): State {
   try {

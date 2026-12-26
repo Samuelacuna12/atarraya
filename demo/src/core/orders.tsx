@@ -32,6 +32,8 @@ export function OrderForm({
   routed = false,
   source,
   ad,
+  onDone,
+  initial,
 }: {
   close: () => void
   order?: Order
@@ -42,6 +44,8 @@ export function OrderForm({
   routed?: boolean
   source?: string
   ad?: string
+  onDone?: (id: string) => void
+  initial?: Line[]
 }) {
   const s = useStore()
   const [client, setClient] = useState(order?.client ?? customer ?? s.clients[0].id)
@@ -49,7 +53,7 @@ export function OrderForm({
     p = byId(s.products, c.interest)
   const [branch, setBranch] = useState(order?.branch ?? (s.scope === 'Todas' ? c.branch : s.scope))
   const [lines, setLines] = useState<Line[]>(
-    order?.lines ?? [
+    order?.lines ?? initial ?? [
       {
         sku: sku ?? p.id + ':' + (p.variants.find((v) => v.startsWith(c.size + ' ')) ?? p.variants[0]),
         qty: 1,
@@ -88,6 +92,7 @@ export function OrderForm({
         charge ? 'Pago registrado' : phase + (phase === 'Cotización' ? ' guardada · ' : ' guardado · ') + id,
       )
     ) {
+      if (onDone) return onDone(order?.id ?? getState().orders[0].id)
       if (!routed) close()
       ;(routed ? replaceRoute : go)('ventas', 'pedidos', order?.id ?? getState().orders[0].id)
     }
